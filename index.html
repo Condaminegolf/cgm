@@ -544,9 +544,9 @@ renderBoard();updateRange();
 </div>
 <div id="liveMain" hidden>
  <h3 id="liveTitle" style="margin:12px 0"></h3>
- <p style="font-size:12px;opacity:.8">Enter strokes for each hole. Tap Save to update the shared board. Blank holes are not scored.</p>
+ <p style="font-size:12px;opacity:.8">Enter scores once in the Digital Scorecard. Use its Upload to Competition button to submit the same scores to this leaderboard.</p>
  <div id="liveHoles" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>
- <button id="liveSaveBtn" type="button" style="margin-top:10px">Save my scores</button>
+ <button id="liveSaveBtn" type="button" style="margin-top:10px">Upload from Digital Scorecard</button>
  <button id="liveLeaveBtn" type="button" style="margin:10px 0 0">Switch competition</button>
  <p id="livePending" style="font-size:12px;color:#ffdf9e"></p>
  <h3>Shared leaderboard</h3>
@@ -555,7 +555,7 @@ renderBoard();updateRange();
 </div>
 </div></details>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer src="live-competition-v159.js?v=15.9"></script><script id="round-sharing-v154-inline">
+<script defer src="live-competition-v16.js?v=16"></script><script id="round-sharing-v154-inline">
 /* Condamine Golf GPS V15.4 — opt-in, read-only live round progress links.
    No precise GPS coordinates or scorecard details are uploaded. */
 (() => {
@@ -717,4 +717,4 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const root=document.documentElement,dark=document.getElementById('themeDark'),light=document.getElementById('themeLight');
  function setTheme(theme){root.dataset.theme=theme;dark.setAttribute('aria-pressed',String(theme==='dark'));light.setAttribute('aria-pressed',String(theme==='light'));document.querySelector('meta[name="theme-color"]').setAttribute('content',theme==='light'?'#fbfaf5':'#10251c');try{localStorage.setItem('cgm-player-theme',theme)}catch(e){}}
  dark.addEventListener('click',()=>setTheme('dark'));light.addEventListener('click',()=>setTheme('light'));setTheme(root.dataset.theme==='light'?'light':'dark');
-})();</script><script>(function(){const m=document.getElementById("courseMenu"),d=document.getElementById("courseDrawer");m.onclick=()=>{d.hidden=false;m.setAttribute("aria-expanded","true")};document.getElementById("courseClose").onclick=()=>{d.hidden=true;m.setAttribute("aria-expanded","false")};})();</script><script src="mobile-shell.js"></script><script src="player-ui-v159.js?v=15.9"></script></body></html>
+})();</script><script>(function(){const m=document.getElementById("courseMenu"),d=document.getElementById("courseDrawer");m.onclick=()=>{d.hidden=false;m.setAttribute("aria-expanded","true")};document.getElementById("courseClose").onclick=()=>{d.hidden=true;m.setAttribute("aria-expanded","false")};})();</script><script src="mobile-shell.js"></script><script src="player-ui-v16.js?v=16"></script></body></html>
