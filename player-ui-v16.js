@@ -1,4 +1,4 @@
-/* Condamine Golf GPS v16: map-first HUD, bubble tabs and focused score entry.
+/* Condamine Golf GPS v16.2: persistent map HUD and bubble-switched content below.
    Presentation only: preserves legacy score storage and all existing map logic. */
 (()=>{
 'use strict';
@@ -16,6 +16,10 @@ function parseHole(){
 function setText(id,val){const el=$(id);if(el&&el.textContent!==String(val))el.textContent=String(val)}
 function metres(text){let v=String(text||'').trim();if(!v||v==='—'||v==='--'||v==='null'||v==='NaN')return '—';return v.replace(/\s*m$/i,'')+' m'}
 function updateHud(){
+ const selected=isHome?$('v13Marker')?.getAttribute('aria-pressed')==='true':$('targetChoice')?.value==='marker';
+ const flag=$('ui161Flag'),marker=$('ui161Marker');
+ if(flag)flag.setAttribute('aria-pressed',String(!selected));
+ if(marker)marker.setAttribute('aria-pressed',String(!!selected));
  const h=parseHole();setText('ui16Hole','Hole '+h.num);setText('ui16Par',h.par?'Par '+h.par:'Par —');
  if(isHome){
    setText('ui16Green',metres($('toGreen')?.textContent));
@@ -24,7 +28,7 @@ function updateHud(){
    const club=($('v13Club')?.textContent||'').trim();
    const dist=($('v13Distance')?.textContent||'').trim();
    setText('ui16Club',club||'Smart Caddie');
-   setText('ui16ClubSub',dist&&dist!=='—'?('Estimated shot: '+metres(dist)):'Tap to see club advice');
+   setText('ui16ClubSub',dist&&dist!=='—'?('To '+(selected?'marker':'flag')+': '+metres(dist)):'Tap the target to see club advice');
  }else{
    setText('ui16Green',metres($('greenDistance')?.textContent));
    setText('ui16Marker',metres($('markerDistance')?.textContent));
@@ -47,10 +51,22 @@ function setupHud(){
     <div><small>TO MARKER</small><strong id="ui16Marker">—</strong></div>
     <div><small>REMAINING</small><strong id="ui16Remain">—</strong></div>
    </div>`;
- const caddie=document.createElement('button');caddie.type='button';caddie.className='cgm-v16-map-caddie';
- caddie.innerHTML='<span class="cgm-v16-caddie-label">⛳ SMART CADDIE</span><strong id="ui16Club">Smart Caddie</strong><small id="ui16ClubSub">Tap for club advice</small>';
- caddie.addEventListener('click',()=>selectTab('caddie',{scroll:true}));
+ const caddie=document.createElement('div');caddie.className='cgm-v16-map-caddie';
+ caddie.setAttribute('role','group');caddie.setAttribute('aria-label','Smart Caddie: choose target');
+ caddie.innerHTML=`<div class="cgm-v161-caddie-heading"><span>⛳ SMART CADDIE</span><button type="button" id="ui161CaddieDetails" aria-label="Open full Smart Caddie settings">More ›</button></div>
+ <div class="cgm-v161-caddie-main"><div class="cgm-v161-club-copy"><strong id="ui16Club">Smart Caddie</strong><small id="ui16ClubSub">Choose your target</small></div>
+ <div class="cgm-v161-target" role="group" aria-label="Recommended club target"><button id="ui161Flag" type="button" aria-pressed="true">⚑ Flag</button><button id="ui161Marker" type="button" aria-pressed="false">◎ Marker</button></div></div>`;
+ caddie.querySelector('#ui161CaddieDetails').addEventListener('click',()=>selectTab('caddie',{scroll:true,focus:true,historyMode:'push'}));
+ function changeAim(which){
+  if(isHome){const original=$(which==='green'?'v13Green':'v13Marker');if(original)original.click();}
+  else {const select=$('targetChoice');if(select){select.value=which;select.dispatchEvent(new Event('change',{bubbles:true}));}}
+  updateHud();
+ }
+ caddie.querySelector('#ui161Flag').addEventListener('click',()=>changeAim('green'));
+ caddie.querySelector('#ui161Marker').addEventListener('click',()=>changeAim('marker'));
  stage.append(hud,caddie);
+ if(isHome){['v13Green','v13Marker'].forEach(id=>$(id)?.addEventListener('click',()=>queueMicrotask(updateHud)));}
+ else $('targetChoice')?.addEventListener('change',updateHud);
  const source=isHome?['toGreen','toTarget','toRemain','v13Club','v13Distance']:['greenDistance','markerDistance','remainingDistance','clubAdvice'];
  source.forEach(watchText);$('hole')?.addEventListener('change',updateHud);
  const sel=$('hole');if(sel)new MutationObserver(updateHud).observe(sel,{childList:true,subtree:true});
@@ -83,22 +99,45 @@ function getTabDefs(){
   {key:'rules',icon:'⚑',label:'Rules',el:$('clubRules')}
  ].filter(x=>x.el);
 }
-function selectTab(key,{scroll=false,focus=false}={}){
+function scrollToSelectedContent(){
+ // Map remains in the page above the bubble navigation. Scroll only the page
+ // to the selected section; do not hide or recreate Leaflet.
+ const bar=$('cgmV16Tabs');if(!bar)return;
+ const header=one('header.cgm-mobile-header');
+ const headerH=header?header.getBoundingClientRect().height:0;
+ const y=bar.getBoundingClientRect().top+window.scrollY-headerH-8;
+ const doScroll=()=>{try{window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}catch{window.scrollTo(0,Math.max(0,y));}};
+ requestAnimationFrame(doScroll);
+}
+function selectTab(key,{scroll=false,focus=false,historyMode='replace'}={}){
  if(!panelMap.has(key))return;
  activeTab=key;
+ // Keep map, map toolbar, HUD, and the navigation bubbles visible at all times.
  for(const [k,panel] of panelMap){
   const selected=k===key;
   panel.hidden=!selected;
   if(selected && panel.tagName==='DETAILS')panel.open=true;
-  const btn=tabButtons.get(k);
-  if(btn){btn.classList.toggle('selected',selected);btn.setAttribute('aria-selected',String(selected));btn.tabIndex=selected?0:-1;}
+ }
+ for(const [k,b] of tabButtons){
+  const selected=k===key;
+  b.classList.toggle('selected',selected);
+  b.setAttribute('aria-selected',String(selected));
+  b.tabIndex=selected?0:-1;
  }
  const b=tabButtons.get(key);
- if(b){const bar=$('cgmV16Tabs');if(bar&&(scroll||focus)){const left=b.offsetLeft-bar.offsetLeft-(bar.clientWidth-b.clientWidth)/2;bar.scrollTo({left:Math.max(0,left),behavior:scroll?'smooth':'instant'});}if(focus)b.focus({preventScroll:true});}
- try{sessionStorage.setItem('cgm-v16-tab-'+(isHome?'condamine':location.pathname.split('/').pop()),key)}catch{}
- const content=$('cgmV16PanelContent');if(scroll&&content){content.scrollIntoView({behavior:'smooth',block:'start'});}
+ if(b){const bar=$('cgmV16Tabs');if(bar){
+  const left=b.offsetLeft-bar.offsetLeft-(bar.clientWidth-b.clientWidth)/2;
+  bar.scrollTo({left:Math.max(0,left),behavior:'smooth'});
+ }if(focus)b.focus({preventScroll:true});}
+ if(historyMode!=='none'){
+  const fragment='#view='+encodeURIComponent(key);
+  if(location.hash!==fragment){
+   try{history[historyMode==='push'?'pushState':'replaceState']({cgmView:key},'',location.pathname+location.search+fragment);}catch{}
+  }
+ }
+ if(scroll)scrollToSelectedContent();
 }
-window.CGMV16OpenTab=(key)=>selectTab(key,{scroll:true});
+window.CGMV16OpenTab=(key)=>selectTab(key,{scroll:true,historyMode:'push'});
 function setupTabs(){
  const main=one('main'),stage=one('.cgm-v16-map');if(!main||!stage)return;
  const defs=getTabDefs();if(!defs.length)return;
@@ -106,8 +145,7 @@ function setupTabs(){
  const content=document.createElement('section');content.id='cgmV16PanelContent';content.className='cgm-v16-tab-panels';
  const oldNav=one('.cgm-bubble-nav');if(oldNav)oldNav.remove();
  const primaryToolbar=one('.cgm-hole-toolbar',main);
- const insertBefore=primaryToolbar || main.firstElementChild;
- main.insertBefore(content,insertBefore?insertBefore.nextSibling:null);
+ main.insertBefore(content,main.firstChild);
  stage.insertAdjacentElement('afterend',nav);
  for(const def of defs){
   const panel=def.el;
@@ -120,16 +158,22 @@ function setupTabs(){
   const icon=document.createElement('span');icon.className='cgm-v16-tab-icon';icon.textContent=def.icon;
   const name=document.createElement('span');name.textContent=def.label;
   b.append(icon,name);
-  b.addEventListener('click',()=>selectTab(def.key,{scroll:true,focus:true}));
+  b.addEventListener('click',()=>selectTab(def.key,{scroll:true,focus:true,historyMode:'push'}));
   b.addEventListener('keydown',e=>{
    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
    e.preventDefault();const keys=[...tabButtons.keys()];let index=keys.indexOf(def.key);
    if(e.key==='Home')index=0;else if(e.key==='End')index=keys.length-1;
    else index=(index+(e.key==='ArrowRight'?1:-1)+keys.length)%keys.length;
-   selectTab(keys[index],{focus:true});
+   selectTab(keys[index],{scroll:true,focus:true,historyMode:'push'});
   });
   nav.appendChild(b);tabButtons.set(def.key,b);
  }
+ // Keep the hole selection controls above the map, independent of content tabs.
+ if(primaryToolbar)stage.parentNode.insertBefore(primaryToolbar,stage);
+ // Keep guest setup warnings visible before the map rather than losing them
+ // amongst the tab panels (which only show one section at a time).
+ const setupNotice=$('setupStatus');
+ if(setupNotice)stage.parentNode.insertBefore(setupNotice,stage);
  // Keep map-setting controls with the Shot Planner instead of a second loose toolbar.
  if(isHome){
   const planner=$('shotPlanner');const body=planner?.querySelector('.fold-body');
@@ -140,9 +184,13 @@ function setupTabs(){
   const range=$('rangePanel');if(range)range.classList.add('cgm-v16-source-range');
   const toggle=$('rangeToggle');if(toggle)toggle.classList.add('cgm-v16-range-toggle');
  }
- const pageKey='cgm-v16-tab-'+(isHome?'condamine':location.pathname.split('/').pop());let restore='scorecard';
- try{restore=sessionStorage.getItem(pageKey)||restore}catch{}
- selectTab(panelMap.has(restore)?restore:defs[0].key);
+ const hash=/^#view=([a-z]+)$/.exec(location.hash);
+ const initial=hash&&panelMap.has(hash[1])?hash[1]:(panelMap.has('caddie')?'caddie':defs[0].key);
+ selectTab(initial,{historyMode:'replace'});
+ window.addEventListener('popstate',()=>{
+  const requested=/^#view=([a-z]+)$/.exec(location.hash);
+  selectTab(requested&&panelMap.has(requested[1])?requested[1]:(panelMap.has('caddie')?'caddie':defs[0].key),{scroll:true,historyMode:'none'});
+ });
 }
 function scoreInfoFromInput(input,idx){
  let par=isHome?pars[idx]:null;
@@ -228,7 +276,7 @@ function setupScoreUpload(parent){
  $('ui16UploadBtn').addEventListener('click',async()=>{
   const api=window.CGMV16Competition;
   if(!api?.isJoined()){
-   selectTab('competition',{scroll:true});return;
+   selectTab('competition',{scroll:true,historyMode:'push'});return;
   }
   const button=$('ui16UploadBtn');button.disabled=true;button.textContent='Uploading…';
   try{await api.upload();}catch(e){setText('ui16UploadStatus','Upload not completed: '+(e?.message||String(e)));}
@@ -250,7 +298,18 @@ function updateUploadState(){
  btn.disabled=joined&&played===0;
  if(joined&&!played)setText('ui16UploadStatus','Enter at least one hole score above to upload.');
 }
+function updateHeaderHeight(){
+ const header=one('header.cgm-mobile-header');
+ if(!header)return;
+ document.documentElement.style.setProperty('--cgm-v161-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
+}
 function setup(){
+ updateHeaderHeight();
+ window.addEventListener('resize',updateHeaderHeight);
+ if(typeof ResizeObserver!=='undefined'){
+  const header=one('header.cgm-mobile-header');
+  if(header)new ResizeObserver(updateHeaderHeight).observe(header);
+ }
  setupHud();setupTabs();setupScorecard();
  const startBtn=$('ui16ScorePlus');
  if(!startBtn)console.warn('V16 scorecard controls not initialised');
