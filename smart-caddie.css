@@ -1,0 +1,72 @@
+/* Shared Caddie tab and the shot review sheet. */
+#c19 {--leaf:#d9f395;--warn:#ffd4ad;--wash:#284738;color:var(--nav-ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;min-width:0}
+html[data-theme=light] #c19{--leaf:#245d3b;--warn:#903924;--wash:#edf3e9}
+#cgmV16PanelContent #v13Advice .v13-inner,#cgmV16PanelContent #caddie{padding:12px!important}
+#c19 [hidden],#g18Modal .s19-feedback button[hidden],#g18Modal #s19Correction[hidden],#clubAdvice[hidden]{display:none!important}
+#c19 *{box-sizing:border-box}
+#c19 button,#c19 select,#c19 input[type=number]{color:var(--nav-ink)!important;background:var(--nav-bg)!important;border:1px solid var(--nav-border)!important;margin:0;padding:9px 12px;border-radius:12px;min-height:45px;font-size:15px;line-height:1.3;font-weight:650;touch-action:manipulation}
+#c19 input[type=number],#c19 select{font-size:16px;max-width:100%}
+#c19 button:focus-visible,#c19 input:focus-visible,#c19 summary:focus-visible,#c19 select:focus-visible{outline:3px solid #ed7954;outline-offset:1px}
+#c19 button:not(:disabled):active{filter:brightness(.87)}
+#c19 .s19-plan{padding:16px;background:var(--nav-bg);border-radius:17px;border:1px solid var(--nav-border)}
+.s19-split,.s19-head,.s19-recommend,#s19Actions,.s19-edit,.s19-feedback{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#c19 .s19-kicker{display:block;font-size:11px;font-weight:800;letter-spacing:.105em;color:var(--leaf)}
+#s19Origin{font-size:13px;margin-top:2px;color:var(--nav-muted)}
+#s19Aim #targetChoice{width:auto;min-width:100px;background:var(--nav-panel)!important}
+.s19-recommend{margin-top:16px;align-items:baseline}
+#c19 .s19-recommend h2{min-width:0;margin:0;padding:0;color:var(--nav-ink);font:700 clamp(25px,7.9vw,36px)/1.04 Georgia,serif;letter-spacing:-.035em;overflow-wrap:anywhere;text-transform:none}
+#s19Distance{white-space:nowrap;font-weight:750;font-size:clamp(20px,5vw,25px);color:var(--leaf);font-variant-numeric:tabular-nums}
+#s19Source{font-size:13px;color:var(--nav-muted);margin-top:6px}
+#s19Legs{color:var(--nav-ink);font-size:13px;font-weight:700;margin-top:19px;font-variant-numeric:tabular-nums}
+.s19-lines{height:4px;margin:5px 5px 10px;position:relative;display:flex;border-radius:4px;background:var(--nav-border)}
+.s19-lines i:first-child{flex:0 0 var(--s19-flight);background:var(--leaf);border-radius:5px}
+.s19-lines:before,.s19-lines:after,.s19-lines i:first-child:after{position:absolute;top:50%;transform:translate(-50%,-50%);content:"";border-radius:100%;width:9px;height:9px;background:var(--leaf)}
+.s19-lines:before{left:0}.s19-lines:after{left:100%;background:var(--nav-muted)}
+.s19-lines i:first-child:after{width:10px;height:10px;left:var(--s19-flight);background:#ff983c;border:2px solid #fff;z-index:1}
+#c19 p{color:var(--nav-muted);line-height:1.43;font-size:14px;margin:12px 0}
+#c19 #s19Warning{border-left:3px solid #ec8358;margin:12px 0;padding:0 0 0 10px;color:var(--warn);font-size:13px}
+#s19Actions{margin-top:14px;flex-wrap:wrap}
+#s19Actions button{flex:1 1 auto}
+#c19 #s19Place,#c19 #s19SaveGoal,#c19 #v13Save,#c19 #saveClubs{background:#bb422b!important;color:white!important;border-color:#d36240!important}
+#c19 #g18StartShot{width:100%;min-height:47px;background:#2d6949!important;color:white!important;border-color:#609370!important}
+.s19-track{margin:10px 0 16px;text-align:center}
+#s19Hint{display:block;margin:8px auto;color:var(--nav-muted);font-size:13px;line-height:1.4}
+#c19 .s19-box,#c19 #shotPlanner.sub184{border-radius:14px!important;margin:9px 0!important;border:1px solid var(--nav-border)!important;padding:0 13px!important;background:var(--nav-panel)!important;overflow:hidden}
+#c19 .s19-box[open],#c19 #shotPlanner.sub184[open]{padding-bottom:13px!important}
+#c19 .s19-box>summary,#c19 #shotPlanner.sub184>summary{display:flex!important;align-items:center;justify-content:space-between;gap:8px;margin:0!important;min-height:51px!important;cursor:pointer;list-style:none;font-size:15px;font-weight:700;color:var(--nav-ink)!important;padding:10px 0!important;border:0;background:transparent!important}
+#c19 summary::-webkit-details-marker{display:none}
+#c19 .s19-box>summary:after{content:"+";font-size:22px;font-weight:400;line-height:1;color:var(--nav-muted)}
+#c19 .s19-box[open]>summary:after{content:"−"}
+#c19 summary small{margin-left:auto;font-size:13px;color:var(--nav-muted)}
+#c19 .s19-box>p:first-of-type{margin-top:0}
+#c19 .s19-box>button{display:block;width:100%;margin:8px 0 0}
+#c19 .s19-foot{font-size:12px;line-height:1.47;margin:12px 3px 2px}
+#c19 label{display:block;font-size:14px}
+.s19-edit{margin-top:6px;flex-wrap:wrap}
+.s19-edit input{width:65px;flex:1}
+#s19Saved,#v13SavedStatus{font-size:13px;color:var(--leaf);margin-top:5px}
+.s19-editor>div{display:grid;grid-template-columns:1fr 68px 78px;align-items:center;gap:7px;padding:5px 0}
+#c19 .s19-editor input{width:100%;padding:8px}
+#c19 .s19-editor button{font-size:12px;padding:6px}
+#c19 .s19-editor button:disabled{opacity:1;background:transparent!important;border-color:transparent!important;color:var(--nav-muted)!important}
+#c19 .locked label{color:var(--leaf);font-weight:700}
+#c19 #g18Clubs article{padding:12px 0;border-top:1px solid var(--nav-border)}
+#c19 #g18Clubs strong{font-size:16px;color:var(--nav-ink)}
+.s19-samples{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;font-size:12px}
+.s19-samples span{background:var(--wash);padding:5px 6px;font-variant-numeric:tabular-nums;border-radius:7px}
+#c19 #g18Clubs button{font-size:13px;padding:6px 12px}
+.s19-feedback>*{flex:1}
+.s19-pin span{display:block;width:26px;height:26px;border-radius:50%;background:#ffa745;border:3px solid white;box-shadow:0 2px 7px #162e25bb}
+#cgmV16Tabs .s19-tracking:after{content:"";position:absolute;right:7px;top:6px;width:8px;height:8px;background:#ffa745;border-radius:50%;box-shadow:0 0 0 1px #20442c}
+@media(max-width:360px){
+ #cgmV16PanelContent #v13Advice .v13-inner,#cgmV16PanelContent #caddie{padding:8px!important}
+ #c19 .s19-plan{padding:12px}
+ #c19 .s19-kicker{letter-spacing:.05em;font-size:10px}
+ #c19 .s19-editor>div{grid-template-columns:1fr 58px 65px;gap:4px}
+ #c19 .s19-editor label{font-size:13px}
+ #c19 #s19Legs{font-size:12px}
+ #g18Modal .s19-feedback button{padding-inline:5px}
+}
+
+#c19 .s19-editor label small{display:block;font-size:12px;font-weight:400;color:var(--nav-muted)}
+#c19 #shotPlanner input[type=checkbox]{width:20px;height:20px;min-height:20px;vertical-align:middle}

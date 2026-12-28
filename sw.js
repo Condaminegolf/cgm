@@ -1,15 +1,15 @@
-/* Condamine Golf GPS 18.4. Only static files on this site belong in the cache. */
-const CACHE='condamine-golf-v18.4';
+/* Condamine Golf GPS 19. Only static files on this site belong in the cache. */
+const CACHE='condamine-golf-v19';
 const core=[
   'index.html','leaflet.css','leaflet.js','supabase.js',
-  'mobile-shell.css','mobile-shell.js','golf18.css','golf18.js','gps18.js',
+  'mobile-shell.css','mobile-shell.js','golf18.css','golf19.js','smart-caddie.css','smart-caddie.js','gps18.js',
   'player-ui-v16.js','live-competition-v16.js','club-v11.js',
   'offline-course.jpg','manifest.webmanifest','condamine-golf-logo.png',
   'apple-touch-icon.png','icon-192.png','icon-512.png'
 ];
 const extra=[
   'course-default.json','round.html','round-view.js','round-progress.js','smart-hole.js',
-  'miles.html','miles.js','chinchilla.html','chinchilla.js','chinchilla-basemap.js',
+  'miles.html','guest-courses19.js','chinchilla.html','chinchilla-basemap.js',
   'admin.html','admin-chinchilla.js','admin-miles.js','admin-v10.js','admin-v12.js','admin-club-v11.js',
   ...['layers-2x','layers','marker-icon','marker-icon-2x','marker-shadow'].map(x=>x+'.png')
 ];
