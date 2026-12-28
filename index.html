@@ -164,7 +164,7 @@ html[data-theme=light] .smart-hole-steps span{background:#e6eee3;color:#364139}h
  <p class="note">Send a private link by text so someone can see which Condamine hole you're on and roughly when you'll finish. The confirmed hole advances after tee → green → next tee progress, or when you advance manually.</p>
  <div class="round-share-grid"><label for="roundDuration">Typical time for nine holes</label><select id="roundDuration"><option value="90">1 hr 30 min</option><option value="105">1 hr 45 min</option><option value="120">2 hours</option><option value="135" selected>2 hr 15 min</option><option value="150">2 hr 30 min</option><option value="180">3 hours</option><option value="210">3 hr 30 min</option></select></div>
  <div class="round-share-stats"><div><small>Current hole</small><strong id="roundShareHole">Hole 1 of 9</strong></div><div><small>Expected finish (QLD)</small><strong id="roundEta">—</strong></div></div>
- <button type="button" class="primary" id="roundStart">Start round & create private link</button>
+ <button type="button" class="primary" id="roundStart">Create link for current round</button>
  <div id="roundActions" hidden><a id="roundShareLink" href="#" target="_blank" rel="noreferrer noopener" class="round-share-url" hidden>Progress link</a><div class="round-share-buttons"><button type="button" class="primary" id="roundShare">↗ Share by text</button><button type="button" id="roundCopy">Copy link</button><button type="button" id="roundSync">Sync now</button></div><div class="round-share-buttons"><button type="button" id="roundFinish">Finished round</button><button type="button" id="roundStop">Stop sharing</button></div></div>
  <p id="roundShareStatus" class="note" role="status">Not sharing.</p><p class="note">Sharing lasts up to 6 hours unless stopped. The link shows only hole number and ETA, never your exact location or scores. Updates need this app to stay open and online — iPhone background/locked-screen updates are not guaranteed. Anyone who has the link can view it while active.</p>
  </div></details>
@@ -312,7 +312,7 @@ $('rings').onchange=renderRings;map.on('click',e=>{target=[e.latlng.lat,e.latlng
 const HOLE_PARS=[4,4,4,4,3,4,5,4,4]; const COURSE_PAR=HOLE_PARS.reduce((a,b)=>a+b,0);
 const STORE='condamine_golf_gps_v6_score';let scores=Array(9).fill(null);try{const v=JSON.parse(localStorage.getItem(STORE));if(Array.isArray(v)&&v.length===9)scores=v.map(s=>Number.isInteger(s)&&s>=1&&s<=30?s:null)}catch(e){}
 function saveScores(){try{localStorage.setItem(STORE,JSON.stringify(scores))}catch(e){message('Scorecard storage unavailable. Export your scores before closing.') }}
-function drawScores(){const box=$('scoregrid');box.innerHTML='';for(let n=1;n<=9;n++){const wrap=document.createElement('div');wrap.className='scorehole';const label=document.createElement('label');label.textContent='Hole '+n+' · Par '+HOLE_PARS[n-1];label.htmlFor='score'+n;const input=document.createElement('input');input.className='scoreinput';input.type='number';input.min=1;input.max=30;input.inputMode='numeric';input.id='score'+n;input.setAttribute('aria-label','Strokes for hole '+n);input.value=scores[n-1]??'';input.addEventListener('change',()=>{const v=input.value.trim(),number=Number(v);if(v!==''&&(!Number.isInteger(number)||number<1||number>30)){input.value=scores[n-1]??'';message('Enter 1–30 strokes, or leave a hole blank.');return}scores[n-1]=v===''?null:number;saveScores();updateTotal()});wrap.append(label,input);box.append(wrap)}updateTotal()}
+function drawScores(){const box=$('scoregrid');box.innerHTML='';for(let n=1;n<=9;n++){const wrap=document.createElement('div');wrap.className='scorehole';const label=document.createElement('label');label.textContent='Hole '+n+' · Par '+HOLE_PARS[n-1];label.htmlFor='score'+n;const input=document.createElement('input');input.className='scoreinput';input.type='number';input.min=1;input.max=30;input.inputMode='numeric';input.id='score'+n;input.setAttribute('aria-label','Strokes for hole '+n);input.value=scores[n-1]??'';const commit=(strict=false)=>{const v=input.value.trim(),number=Number(v);if(v!==''&&(!Number.isInteger(number)||number<1||number>30)){if(strict){input.value=scores[n-1]??'';message('Enter 1–30 strokes, or leave a hole blank.')}return}scores[n-1]=v===''?null:number;saveScores();updateTotal();document.dispatchEvent(new CustomEvent('cgm:scorecard-saved',{detail:{hole:n,strokes:scores[n-1]}}));};input.addEventListener('input',()=>commit(false));input.addEventListener('change',()=>commit(true));wrap.append(label,input);box.append(wrap)}updateTotal()}
 function updateTotal(){const played=scores.filter(v=>v!==null);const strokes=played.reduce((a,b)=>a+b,0);const parPlayed=scores.reduce((sum,v,i)=>sum+(v===null?0:HOLE_PARS[i]),0);const diff=strokes-parPlayed;const rel=played.length?(diff===0?'Even par':diff>0?'+'+diff+' over par':Math.abs(diff)+' under par'):'No scores yet';$('total').textContent='Total: '+strokes+' strokes · '+played.length+'/9 holes · '+rel+' (Par '+COURSE_PAR+')'}
 $('newRound').onclick=()=>{if(confirm('Clear your current scorecard? Export it first if you want to keep a copy.')){scores=Array(9).fill(null);saveScores();drawScores();message('New round started.')}};
 $('export').onclick=()=>{const content='Hole,Par,Strokes,To Par\n'+scores.map((s,i)=>`${i+1},${HOLE_PARS[i]},${s??''},${s==null?'':s-HOLE_PARS[i]}`).join('\n')+'\n';const blob=new Blob([content],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='condamine-golf-scores-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
@@ -379,6 +379,38 @@ $('exportBoard').addEventListener('click',()=>downloadData('condamine-competitio
 $('importBoard').addEventListener('click',()=>$('boardFile').click());
 $('boardFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>1500000)throw new Error('File too large');const incoming=JSON.parse(await file.text());if(incoming.schema!=='condamine-v8-leaderboard'||!Array.isArray(incoming.entries))throw new Error('Not a Version 9 competition file');const good=incoming.entries.filter(x=>x&&typeof x.name==='string'&&x.name.length>0&&x.name.length<=50&&safeScoreArray(x.strokes)).slice(0,250);if(!good.length)throw new Error('No valid player scores found');if(board.event&&incoming.event&&board.event!==incoming.event&&!confirm('These files have different competition names. Merge anyway?'))return;const existing=new Set(board.entries.map(e=>e.id));let added=0;for(const e of good){if(typeof e.id!=='string'||e.id.length>100)continue;if(!existing.has(e.id)){board.entries.push({id:e.id,name:e.name,strokes:e.strokes});existing.add(e.id);added++}}if(!board.event)board.event=String(incoming.event||'').slice(0,70);$('eventName').value=board.event;saveBoard();renderBoard();$('boardStatus').textContent='Imported '+added+' new results. Review for duplicate players.'}catch(err){$('boardStatus').textContent='Import failed: '+err.message}finally{e.target.value=''}});
 $('resetBoard').addEventListener('click',()=>{if(confirm('Delete the local competition leaderboard? Export first to back it up.')){board={event:'',entries:[]};$('eventName').value='';saveBoard();renderBoard()}});
+// V16.3: explicit current-round commands share the SAME local scorecard/archives as the legacy app.
+const ACTIVE_ROUND_KEY='cgm-condamine-active-round-v163';
+let activeRoundId='';
+try{activeRoundId=String(localStorage.getItem(ACTIVE_ROUND_KEY)||'')}catch(_){}
+if(!activeRoundId){activeRoundId=(crypto.randomUUID?.()||String(Date.now()));try{localStorage.setItem(ACTIVE_ROUND_KEY,activeRoundId)}catch(_){}}
+window.CGMCondamineRound={
+ getScores:()=>[...scores],
+ getId:()=>activeRoundId,
+ reset:()=>{
+  scores=Array(9).fill(null);saveScores();drawScores();
+  activeRoundId=(crypto.randomUUID?.()||String(Date.now()));
+  try{localStorage.setItem(ACTIVE_ROUND_KEY,activeRoundId)}catch(_){}
+  if(smartTracker){smartTracker.startNew(1);selectHole(1,true);renderSmart()}
+  else if($('hole'))selectHole(1,true);
+  document.dispatchEvent(new CustomEvent('cgm:round-reset'));
+  document.dispatchEvent(new CustomEvent('cgm:scorecard-change'));
+  message('New nine started. Scores and Smart Hole Progression reset.');
+ },
+ saveLocal:(name)=>{
+  const label=String(name||'').trim().slice(0,50);
+  if(label.length<2)throw new Error('Enter your name before saving this round.');
+  if(scores.some(x=>x===null)||!safeScoreArray(scores))throw new Error('Enter a valid score for all nine holes first. Your current strokes are already saved on this phone.');
+  const existing=board.entries.find(e=>e.id===activeRoundId);
+  const record={id:activeRoundId,name:label,strokes:[...scores]};
+  if(existing)Object.assign(existing,record);
+  else {board.entries.push(record);if(board.entries.length>250)board.entries.shift();}
+  saveBoard();renderBoard();
+  $('playerName').value=label;
+  try{localStorage.setItem('cgm-v163-last-name',label)}catch(_){}
+  return {updated:!!existing,strokes:scores.reduce((a,b)=>a+b,0),id:activeRoundId};
+ }
+};
 renderBoard();updateRange();
 
 </script>
@@ -607,8 +639,9 @@ renderBoard();updateRange();
   }
   function id(){return crypto.randomUUID();}
   async function start(){
-    if(state.busy)return;
-    if(!navigator.onLine){say('Connect to the internet to start live sharing.');return;}
+    if(state.record&&!state.record.finished){show();say('Existing private link is active. Share it or stop sharing before starting another.');return true;}
+    if(state.busy)return false;
+    if(!navigator.onLine){say('Connect to the internet to start live sharing.');return false;}
     state.busy=true;$('roundStart').disabled=true;say('Creating private progress link…');
     try{
       const {c,uid}=await signedInClient();const now=new Date();
@@ -616,8 +649,10 @@ renderBoard();updateRange();
       const {error}=await c.from('golf_round_shares').insert({share_id:r.id,owner_id:uid,started_at:r.startedAt,current_hole:r.lastHole,planned_minutes:r.minutes,eta_at:eta(r),updated_at:now.toISOString(),expires_at:r.expiresAt,is_active:true});
       if(error)throw error;
       state.record=r;state.prevHole=r.lastHole;state.lastSync=Date.now();state.networkError=false;save();show();
-      say('✓ Sharing is on. Use “Share by text” to send the private link. Updates while this app is open and online.');
-    }catch(e){state.networkError=true;say('Could not start sharing: '+(e.message||e));}
+      say('✓ Private link ready. Share it by text; updates while the app is open and online.');
+      document.dispatchEvent(new CustomEvent('cgm:sharing-change',{detail:{active:true,url:shareUrl()}}));
+      return true;
+    }catch(e){state.networkError=true;say('Could not start sharing: '+(e.message||e));return false;}
     finally{state.busy=false;$('roundStart').disabled=false;}
   }
   function syncHole(){
@@ -653,14 +688,17 @@ renderBoard();updateRange();
     finally{state.busy=false;}
   }
   async function stop(){
-    if(!state.record||state.busy)return;
-    if(!navigator.onLine){say('Cannot revoke the link while offline. Connect to internet and tap Stop sharing. It expires automatically after six hours.');return;}
+    if(!state.record)return true;
+    if(state.busy)return false;
+    if(!navigator.onLine){say('Cannot revoke your active link offline. Reconnect and stop sharing before starting another nine.');return false;}
     state.busy=true;
     try{
       const {c}=await signedInClient();
       const {error}=await c.from('golf_round_shares').update({is_active:false,updated_at:new Date().toISOString()}).eq('share_id',state.record.id).select('share_id').single();
-      if(error)throw error;state.record=null;save();state.networkError=true;show();say('✓ Sharing stopped. The link no longer displays your progress.');
-    }catch(e){say('Could not revoke the link: '+(e.message||e));}
+      if(error)throw error;state.record=null;save();state.networkError=true;show();say('✓ Sharing stopped. The old link no longer displays progress.');
+      document.dispatchEvent(new CustomEvent('cgm:sharing-change',{detail:{active:false}}));
+      return true;
+    }catch(e){say('Could not revoke the link: '+(e.message||e));return false;}
     finally{state.busy=false;}
   }
   function shareText(){return `I'm playing golf at Condamine. I'm on hole ${selectedHole()} of 9, and I expect to finish around ${clock(eta(state.record))} (Brisbane time). See my round progress: ${shareUrl()}\nUpdates while my golf app is open and online.`;}
@@ -672,6 +710,7 @@ renderBoard();updateRange();
     catch(e){say('Copy the link above and paste it into a text message.');}
   }
   async function copy(){if(!state.record)return;try{await navigator.clipboard.writeText(shareUrl());say('Private progress link copied.');}catch(e){say('Press and hold the link above to copy it.')}}
+  window.CGMShareRound={isActive:()=>!!state.record&&!state.record.finished,start,stop,share,getLink:()=>state.record?shareUrl():null};
   function init(){
     if(!$('roundProgressPanel'))return;
     try{hydrate();show();}catch(err){say('Sharing setup error: '+(err.message||err));console.error(err);}

@@ -222,3 +222,34 @@ main> :not(#cgmV16PanelContent){display:none!important}
 }
 @media(max-width:340px){.cgm-v161-caddie-main{grid-template-columns:minmax(0,1fr)}.cgm-v161-target{max-width:none;justify-content:space-around}}
 @media(max-height:550px) and (orientation:landscape){.cgm-v16-map #map{height:75dvh!important;min-height:310px!important}.cgm-v16-map .leaflet-top.leaflet-left{top:119px!important}}
+
+/* Version 16.3: taller map and a real Home tab with round actions */
+.cgm-v16-map #map{height:clamp(590px,79dvh,980px)!important;min-height:590px!important}
+.cgm-v16-tab-panels>.cgm-v163-home[hidden]{display:none!important}
+.cgm-v163-home{width:100%;padding:20px 16px 24px;background:var(--surface,#f8f8f2);color:var(--text,#25372a);border-radius:18px;border:1px solid rgba(89,122,89,.19)}
+.cgm-v163-home-kicker{font-weight:800;font-size:11px;letter-spacing:.1em;color:#e06442}
+.cgm-v163-home h2{font-size:clamp(23px,5vw,32px);margin:8px 0;color:inherit}
+.cgm-v163-home-head p,.cgm-v163-home-hint{font-size:13px;opacity:.82;line-height:1.6}
+.cgm-v163-home-progress{margin:16px 0;padding:14px;border-radius:13px;background:rgba(89,140,96,.1);display:grid;gap:5px}
+.cgm-v163-home-progress>span{font-size:12px;opacity:.8}.cgm-v163-home-progress strong{font-size:19px}
+.cgm-v163-home-progress small{font-size:12px;opacity:.8}
+.cgm-v163-home-actions{display:grid;grid-template-columns:1fr;gap:11px;margin:15px 0}
+.cgm-v163-home-actions button{min-height:58px;border-radius:14px;font-weight:800;font-size:16px;white-space:normal}
+.cgm-v163-action-primary{background:#e96243!important;color:#fff!important;border-color:#f08464!important}
+.cgm-v163-action-outline{background:transparent!important;color:inherit!important;border:2px solid #d8694d!important}
+.cgm-v163-home-status{border-left:3px solid #e96243;padding:10px 12px;font-size:13px;line-height:1.45}
+.cgm-v16-score-dots button.filled:not(.current){background:#34744c!important;border:1px solid #4d9e6a!important;color:#fff!important}
+.cgm-v16-score-dots button.current{background:#ec6846!important;border:2px solid #fff!important;color:#fff!important}
+.cgm-v16-score-dots button.current.filled{box-shadow:0 0 0 2px #2f8d53 inset,0 0 0 2px #e26343}
+.cgm-v163-save-actions{display:grid;gap:10px;padding:14px;margin:12px 0;border:1px solid rgba(104,134,92,.28);border-radius:15px;background:rgba(90,131,92,.07)}
+.cgm-v163-name{display:grid;gap:7px;font-size:12px;font-weight:800}
+.cgm-v163-name input{width:100%;min-height:45px;font-size:16px;padding:9px 12px;border-radius:10px;color:inherit;background:var(--surface,#223d2c);border:1px solid rgba(100,142,100,.35)}
+.cgm-v163-save-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cgm-v163-save-buttons button{min-width:0;min-height:54px;white-space:normal;padding:9px 8px;font-size:14px;line-height:1.3;font-weight:800}
+.cgm-v163-save-buttons #ui163SaveRound{background:#406c4f;color:white;border-color:#4f8b61}
+.cgm-v163-save-buttons #ui163SaveUpload{background:#e35d3d;color:#fff;border-color:#ec7754}
+#ui163SaveStatus{font-size:12px;line-height:1.45;margin:0}
+/* The Home + Score page now owns saving and starting rounds; hide superseded actions. */
+#newRound,#submitScore,#ui16Upload{display:none!important}
+@media(max-width:480px){.cgm-v16-map #map{height:clamp(580px,78dvh,940px)!important;min-height:580px!important}.cgm-v163-home{padding:16px 13px}.cgm-v163-save-buttons button{font-size:13px}}
+@media(max-height:550px) and (orientation:landscape){.cgm-v16-map #map{height:78dvh!important;min-height:330px!important}.cgm-v163-save-buttons{grid-template-columns:1fr 1fr}}

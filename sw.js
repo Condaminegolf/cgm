@@ -1,7 +1,7 @@
 /* Condamine Golf GPS — v9.2 service worker repair.
    Network-first navigation; local course assets cached for offline use.
    Does not intercept Supabase or other third-party APIs. */
-const CACHE_NAME = 'condamine-golf-v16-2-map-above-tabs';
+const CACHE_NAME = 'condamine-golf-v16-3-home-autosave';
 const OFFLINE_FILES = [
   './index.html',
   './mobile-shell.css',
