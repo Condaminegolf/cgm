@@ -1,0 +1,39 @@
+/* Version 18 — local profile, round and shot controls */
+#g18Modal,#g18Toast,.g18-card,.g18-tools,.g18-buttons{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#g18Modal{width:min(400px,calc(100vw - 28px));max-width:100%;box-sizing:border-box;max-height:88dvh;overflow:auto;overscroll-behavior:contain;margin:auto;border-radius:24px;border:1px solid var(--nav-border);background:var(--nav-panel);color:var(--nav-ink);padding:20px;box-shadow:0 24px 70px #001d1555;line-height:1.42}
+#g18Modal::backdrop{background:#041b15ab;backdrop-filter:blur(5px)}
+.g18-head,.g18-tools,#g18Clubs>div{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.g18-head img{border-radius:50%}.g18-head span{flex:1;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:.12em}
+#g18Modal h2{font-family:Georgia,serif;font-weight:700;letter-spacing:-.04em;font-size:29px;line-height:1.06;margin:20px 0 14px;color:inherit}
+#g18Modal p,#g18Modal li,.g18-card p,.g18-card small{color:var(--nav-muted);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#g18Modal li{margin:10px 0}#g18Modal ol{padding-left:22px}
+#g18Modal label{font-size:14px;font-weight:650}
+#g18Modal input,#g18Modal select{display:block;box-sizing:border-box;width:100%;padding:13px;margin:8px 0;background:var(--nav-bg);border:1px solid var(--nav-border);color:var(--nav-ink);border-radius:12px;font-size:17px}
+#g18Modal button,.g18-card button,.g18-tools button,.g18-buttons button,#g18Resume,#g18HomeFinish{display:block;width:100%;min-height:46px;font-size:15px;border:1px solid var(--nav-border)!important;background:var(--nav-bg)!important;color:var(--nav-ink)!important;border-radius:13px;margin:8px 0 0;white-space:normal;font-weight:700;overflow-wrap:anywhere}
+#g18Modal #g18Close{font-size:25px;min-height:40px;padding:0;margin:0;width:40px;border-radius:50%}
+#g18Modal button.hot,#g18StartShot,#g18Resume,#g18Finish{background:#296545!important;color:#fff!important;border-color:#558b6a!important}
+#g18Finish{min-height:51px;margin:12px 0}
+#g18Resume,#g18HomeFinish{margin:0}
+.g18-tools button{font-size:13px;padding:9px}
+.g18-tools button:only-child{width:auto}
+.g18-tools{justify-content:flex-start}
+.g18-card{background:var(--nav-bg);border-radius:14px;padding:14px;margin:12px 0}
+.g18-card h3{font-size:17px;margin:0}.g18-card summary{padding:12px 0;font-size:15px;font-weight:700}
+#g18Clubs>div,#g18Alerts>div{font-size:13px;padding:10px 0;border-bottom:1px solid var(--nav-border);overflow-wrap:anywhere}
+#g18Clubs button{width:auto;font-size:12px;min-height:40px;margin:0}
+#g18Alerts,#g18Clubs,#g18Offline,#guestQuality{font-size:13px;line-height:1.5;color:var(--nav-muted);margin-top:8px}
+#g18Toast{position:fixed;display:block;bottom:calc(18px + env(safe-area-inset-bottom));width:min(420px,90vw);left:50%;transform:translateX(-50%);border:1px solid #91b695;background:#142f24!important;color:#fff!important;border-radius:15px;box-shadow:0 8px 30px #0003;z-index:5500;padding:14px 16px;font-size:14px;line-height:1.4;white-space:normal}
+#g18Track{margin-left:auto;white-space:nowrap;color:#fff!important;border:1px solid #54956a!important;background:#296545!important}
+#g18Track,#ui161CaddieDetails{min-height:36px!important}
+.g18-result,.g18-facts,.g18-holes{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:16px 0}
+.g18-result{background:#164331;color:#f6f8ea;padding:14px;border-radius:16px;font-size:13px}
+.g18-result strong{font-size:42px;letter-spacing:-.04em;line-height:1}
+.g18-facts div,.g18-holes>div{text-align:center;font-size:12px;flex:1}
+.g18-facts strong{display:block;font-size:22px}
+.g18-holes{gap:4px}
+.g18-holes b{display:block;padding:6px 0;border-radius:7px;background:#a5422b;color:#fff;margin-top:4px}
+.g18-holes b.good{background:#357053}.g18-holes b.blank{background:#68706b}
+#g18Modal .g18-best{text-align:center;font-weight:800}
+#g18Toast[hidden],#g18HomeFinish[hidden],#g18Track[hidden],#g18Resume[hidden],#g18Install[hidden],#g18Push[hidden]{display:none!important}
+#g18Finish:disabled,.cgm-v16-score-quick button:disabled,#ui163SaveRound:disabled{opacity:.52}
+@media(max-width:360px){#g18Modal{padding:15px}.cgm-v161-caddie-heading{gap:4px}.cgm-v161-caddie-heading button{padding-inline:7px!important}}

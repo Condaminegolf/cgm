@@ -1,111 +1,78 @@
-/* Condamine Golf GPS — v9.2 service worker repair.
-   Network-first navigation; local course assets cached for offline use.
-   Does not intercept Supabase or other third-party APIs. */
-const CACHE_NAME = 'condamine-golf-v16-3-home-autosave';
-const OFFLINE_FILES = [
-  './index.html',
-  './mobile-shell.css',
-  './mobile-shell.js',
-  './miles.html',
-  './miles.js',
-  './chinchilla.html',
-  './chinchilla.js',
-  './chinchilla-basemap.js',
-  './admin-chinchilla.js',
-  './round.html',
-  './round-progress.js',
-  './smart-hole.js',
-  './round-view.js',
-  './admin-miles.js',
-  './live-competition.js',
-  './live-competition-v159.js',
-  './player-ui-v159.js',
-  './player-ui-v16.js',
-  './live-competition-v16.js',
-  './admin.html',
-  './admin-v10.js',
-  './admin-v12.js',
-  './course-default.json',
-  './club-v11.js',
-  './admin-club-v11.js',
-  './offline-course.jpg',
-  './manifest.webmanifest',
-  './apple-touch-icon.png',
-  './condamine-golf-logo.png',
-  './icon-192.png',
-  './icon-512.png'
+/* Condamine Golf GPS 18. Only static files on this site belong in the cache. */
+const CACHE='condamine-golf-v18';
+const core=[
+  'index.html','vendor/leaflet.css','vendor/leaflet.js','vendor/supabase.js',
+  'mobile-shell.css','mobile-shell.js','golf18.css','golf18.js','gps18.js',
+  'player-ui-v16.js','live-competition-v16.js','club-v11.js',
+  'offline-course.jpg','manifest.webmanifest','condamine-golf-logo.png',
+  'apple-touch-icon.png','icon-192.png','icon-512.png'
 ];
-const OLD_PREFIXES = ['condamine-', 'condamine-golf-'];
-
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    // Do not let one missing image or icon prevent activation.
-    await Promise.all(OFFLINE_FILES.map(async file => {
-      try {
-        const response = await fetch(new Request(file, { cache: 'reload' }));
-        if (response.ok) await cache.put(file, response);
-      } catch (error) {
-        console.warn('Optional offline resource unavailable:', file, error);
-      }
-    }));
-    await self.skipWaiting();
-  })());
-});
-
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    for (const name of await caches.keys()) {
-      if (name !== CACHE_NAME && OLD_PREFIXES.some(prefix => name.startsWith(prefix))) {
-        await caches.delete(name);
-      }
-    }
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-
-  // Let Supabase, CDNs and live satellite providers work normally.
-  // Leaflet and imagery fallback are handled by the page itself.
-  if (url.origin !== self.location.origin) return;
-  if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          const page = url.pathname.endsWith('/round.html') ? './round.html' : url.pathname.endsWith('/miles.html') ? './miles.html' : url.pathname.endsWith('/chinchilla.html') ? './chinchilla.html' : url.pathname.endsWith('/admin.html') ? './admin.html' : './index.html';
-          await cache.put(page, response.clone());
-        }
-        return response;
-      } catch (error) {
-        const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(request)) ||
-               (await cache.match(url.pathname.endsWith('/round.html') ? './round.html' : url.pathname.endsWith('/miles.html') ? './miles.html' : url.pathname.endsWith('/chinchilla.html') ? './chinchilla.html' : url.pathname.endsWith('/admin.html') ? './admin.html' : './index.html')) ||
-               new Response('Offline app not yet downloaded. Connect to the internet and open the golf app once.', {
-                 status: 503,
-                 headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-               });
-      }
-    })());
-    return;
+const extra=[
+  'course-default.json','round.html','round-view.js','round-progress.js','smart-hole.js',
+  'miles.html','miles.js','chinchilla.html','chinchilla.js','chinchilla-basemap.js',
+  'admin.html','admin-chinchilla.js','admin-miles.js','admin-v10.js','admin-v12.js','admin-club-v11.js',
+  ...['layers-2x','layers','marker-icon','marker-icon-2x','marker-shadow'].map(x=>'vendor/images/'+x+'.png')
+];
+const url=path=>new URL(path,self.registration.scope).href;
+const allowed=new Set([...core,...extra].map(url));
+const request=x=>new Request(url(x),{cache:'reload'});
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  // Keep the previous version live if any required file fails to download.
+  await cache.addAll(core.map(request));
+  await Promise.allSettled(extra.map(x=>cache.add(request(x))));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const key of await caches.keys()){
+    if(key!==CACHE&&key.startsWith('condamine-golf-'))await caches.delete(key);
   }
-
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    // Network first for scripts and other app assets, then offline cache.
-    try {
-      const response = await fetch(request);
-      if (response.ok) await cache.put(request, response.clone());
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+  const req=e.request;
+  if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)||req.headers.has('range'))return;
+  const target=new URL(req.url);
+  target.search='';target.hash='';
+  const key=target.href===self.registration.scope?url('index.html'):target.href;
+  if(!allowed.has(key))return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(key);
+    if(req.mode!=='navigate'&&cached)return cached;
+    const controller=new AbortController();
+    const timer=cached?setTimeout(()=>controller.abort(),2600):null;
+    try{
+      const response=await fetch(req,{signal:controller.signal});
+      if(!response.ok)return cached||response;
+      // A new worker installs complete releases together. Never mix a new
+      // navigation response into the previous version's offline shell.
+      if(!cached&&!response.redirected)await cache.put(key,response.clone()).catch(()=>{});
       return response;
-    } catch (error) {
-      return (await cache.match(request)) || Response.error();
+    }catch(err){if(cached)return cached;throw err}
+    finally{clearTimeout(timer)}
+  })());
+});
+self.addEventListener('push',e=>{
+  let item={};
+  try{item=e.data.json()}catch{}
+  const title=item.title||'Club competition';
+  const body=item.opened===true?title+' is open':item.opened===false?
+    title+' has closed'+(item.best?' · Best score '+item.best:''):'Open Competition for club updates.';
+  e.waitUntil(self.registration.showNotification('Condamine Golf',{
+    body,icon:url('icon-192.png'),badge:url('icon-192.png'),tag:'condamine-event-'+(item.id||'news')
+  }));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const w of windows){
+      const u=new URL(w.url);u.search='';u.hash='';
+      if(u.href===url('index.html')||u.href===self.registration.scope){
+        await w.focus();w.postMessage({type:'club'});return;
+      }
     }
+    await self.clients.openWindow(url('index.html#view=competition'));
   })());
 });

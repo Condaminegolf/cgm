@@ -1,0 +1,420 @@
+/* Condamine Golf 18. A round, a GPS watch, a share link and an event have
+   independent lifetimes. Only New round and Finish round close a card. */
+window.Golf18=(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const course=location.pathname.endsWith('miles.html')?'Miles':location.pathname.endsWith('chinchilla.html')?'Chinchilla':'Condamine';
+const home=course==='Condamine';
+const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));return true}catch{return false}};
+const key='cgm18-round-'+course,profile='cgm18-local-name',install='cgm18-install',book='cgm18-distances';
+const name=()=>read(profile,'')||'Guest';
+const getName=()=>$('ui163PlayerName')?.value.trim()||name();
+const api=()=>window.CGMCondamineRound;
+const getScores=()=>home?api()?.getScores()||[]:window.GolfGuest?.scores()||[];
+const pars=()=>home?[4,4,4,4,3,4,5,4,4]:GolfGuest.pars();
+const played=()=>getScores().filter(Boolean).length;
+const uuid=()=>crypto.randomUUID?.()||String(Date.now());
+let record=read(key,{}),dlg,installEvent=null,shot=null,ready=false;
+const finished=()=>!!record.end, active=()=>!!record.start&&!record.end,roundID=()=>record.id;
+const online=()=>navigator.onLine;
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
+window.addEventListener('appinstalled',()=>{installEvent=null;write(install,true);if(dlg?.open&&dlg.dataset.page==='install')askProfile()});
+function text(id,s){const el=$(id);if(el&&el.textContent!==s)el.textContent=s}
+function toast(message,link=false){
+  const n=$('g18Toast');if(!n)return;
+  n.textContent=message;n.hidden=false;n.onclick=()=>{n.hidden=true;if(link)window.CGMV16OpenTab?.('competition')};
+  clearTimeout(n.timer);n.timer=setTimeout(()=>{n.hidden=true},6500);
+}
+function modal(page,title,body){
+  const d=dlg;d.dataset.page=page;
+  d.innerHTML='<div class="g18-head"><img src="icon-192.png" width="40" height="40" alt=""><span>'+course+' · Golf</span><button type="button" aria-label="Close" id="g18Close">×</button></div><h2 id="g18Title"></h2>'+body;
+  text('g18Title',title);
+  $('g18Close').onclick=()=>d.close();
+  if(!d.open)d.showModal();
+  d.scrollTop=0;return d;
+}
+function askProfile(){
+  if(!read(profile))editProfile();else if(dlg.open)dlg.close();
+}
+function editProfile(){
+  modal('profile',read(profile)?'Edit your profile':'What’s your name?',
+    '<p>We’ll fill in your scorecard on this device. Your name appears on the club leaderboard only when you upload.</p>'+
+    '<form id="g18Profile"><label>Player name<input id="g18Name" required minlength="2" maxlength="50" autocomplete="name" placeholder="Your name"></label>'+
+    '<p id="g18ProfileError" role="status"></p><button class="hot">Save profile</button></form><button id="g18Later">Later</button>');
+  $('g18Name').value=read(profile,'')||$('ui163PlayerName')?.value||'';
+  $('g18Later').onclick=()=>dlg.close();
+  $('g18Profile').onsubmit=e=>{
+    e.preventDefault();const n=$('g18Name').value.trim();
+    if(n.length<2||/[\x00-\x1f]/.test(n))return text('g18ProfileError','Enter at least two characters.');
+    if(!write(profile,n))return text('g18ProfileError','Storage unavailable. Allow website data to save your profile.');
+    if(home&&!finished()&&!window.CGMV16Competition?.hasPending()){
+      $('ui163PlayerName').value=n;$('ui163PlayerName').dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    dlg.close();draw();
+  };
+}
+function installPrompt(){
+  if(standalone()){write(install,true);askProfile();return}
+  modal('install','Add Golf to your Home Screen?',
+    '<p>Open your scorecard and course map from one icon. Keep the Condamine aerial ready for days with patchy reception.</p>'+
+    '<button class="hot" id="g18Yes">Yes, add to Home Screen</button><button id="g18No">Continue in browser</button>');
+  const skip=()=>{write(install,true);askProfile()};
+  $('g18No').onclick=skip;
+  $('g18Close').onclick=skip;
+  $('g18Yes').onclick=async()=>{
+    write(install,true);
+    if(installEvent){
+      const e=installEvent;installEvent=null;
+      try{await e.prompt();await e.userChoice;askProfile();return}catch{}
+    }
+    const ios=/iPhone|iPod|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    modal('install','Add the golf icon',
+      (ios?'<ol><li>In Safari, tap <b>Share</b>. You may need to tap <b>More</b> first.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Leave <b>Open as Web App</b> on if shown, then tap <b>Add</b>.</li></ol>':
+       '<p>In the browser menu, choose <b>Install app</b> or <b>Add to Home Screen</b> and confirm. If neither appears, open this site in Safari or Chrome.</p>')+
+      '<p>Open the new icon to set up your name there. Website data can be separate in your browser.</p><button class="hot" id="g18Next">Continue here instead</button>');
+    $('g18Next').onclick=askProfile;
+  };
+}
+function begin(){
+  if(!ready||finished()||active())return;
+  record.start=Date.now();write(key,record);draw();
+}
+function beforeNew(){
+  if(!ready||!api())return false;
+  return true;
+}
+function newCard(){
+  record={id:home?api().getId():uuid(),start:Date.now()};
+  shot=null;write(key,record);
+  if(home&&read(profile))$('ui163PlayerName').value=name();
+  draw();
+}
+function duration(start,end){
+  if(!start||!end||start>end)return '—';
+  const minutes=Math.floor((end-start)/60000);
+  if(minutes<1)return '<1 min';
+  return (minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes%60)+'m';
+}
+function finish(){
+  if(finished())return summary(record);
+  const scores=getScores(),n=played();
+  if(!active()&&!n){toast('Start a round or enter a score first.');return}
+  const who=getName().length>=2?getName():name();
+  if(!confirm(n<9?'Finish with '+n+' of 9 scores? This saves a partial round and stops GPS.':'Finish this round and save your scorecard? Your competition upload is a separate choice.'))return;
+  const data={...record,end:Date.now(),name:who,strokes:scores,pars:pars(),checked:window.CGMV16Competition?.count()||0};
+  const meta={start:data.start,end:data.end,pars:data.pars,checked:data.checked};
+  try{
+    if(home)api().saveLocal(who,meta);else GolfGuest.save(data.id,who,meta);
+    if(!write(key,data))throw Error('Could not store round status. Please free up space.');
+  }catch(e){toast(e.message);return}
+  record=data;shot=null;if(home)$('ui163PlayerName').value=who;window.GolfGPS?.stop();
+  if(home&&window.CGMShareRound?.endLink(true)===false)toast('Could not queue the link update. Stop sharing in Share.');
+  draw();summary(record);
+}
+function summary(item){
+  const scores=item.strokes||item.scores||[],ps=item.pars||pars();
+  const played=scores.map((v,i)=>v!=null?i:-1).filter(i=>i>=0);
+  const total=played.reduce((s,i)=>s+scores[i],0);
+  const valid=played.length&&played.every(i=>Number(ps[i])>=3);
+  const delta=valid?played.map(i=>scores[i]-ps[i]):[];
+  const diff=delta.reduce((a,b)=>a+b,0);
+  const history=home?api().history():GolfGuest.history();
+  const prior=history.filter(x=>x.id!==item.id&&x.strokes?.length===9&&x.strokes.every(Boolean)&&
+    x.name===item.name&&(!x.end||!item.end||x.end<item.end)).map(x=>x.strokes.reduce((a,b)=>a+b,0));
+  const best=prior.length?Math.min(...prior):null;
+  const pb=played.length===9&&best!==null?(total<best?'New personal best':total===best?'Matched your best':'Personal best · '+best):'';
+  modal('summary','Round summary',
+    '<p id="g18SummaryName"></p><div class="g18-result"><strong>'+total+'</strong><div>Strokes<br><b>'+
+    (valid?(diff===0?'Even par':(diff>0?'+':'')+diff+' to par'):'Par unavailable')+'</b></div><div>'+played.length+' / 9 holes<br><b id="g18Time"></b></div></div>'+
+    (pb?'<p class="g18-best">'+pb+'</p>':'')+
+    '<div class="g18-row g18-holes">'+Array.from({length:9},(_,i)=>'<div><small>'+(i+1)+'</small><b class="'+(scores[i]==null?'blank':scores[i]<=ps[i]?'good':'')+'">'+(Number(scores[i])||'–')+'</b></div>').join('')+'</div>'+
+    (valid?'<div class="g18-facts"><div><strong>'+delta.filter(n=>n<0).length+'</strong>Birdie or better</div><div><strong>'+delta.filter(n=>!n).length+'</strong>Pars</div><div><strong>'+delta.filter(n=>n>0).length+'</strong>Over par</div></div>':'')+
+    (home&&Number.isInteger(item.checked)?'<p>Competition GPS · '+item.checked+' of 9 holes confirmed</p>':'')+
+    '<p>Saved in Past Rounds on this device.'+(home&&window.CGMShareRound?.pending()?' The share link will update when connected.':'')+'</p>'+
+    (home&&item.id===record.id&&played.length===9?'<button class="hot" id="g18ReviewUpload">Review competition upload</button>':'')+
+    '<button id="g18Done">Done</button>');
+  text('g18SummaryName',(item.name||name())+' · '+course+(item.end?' · '+new Date(item.end).toLocaleDateString('en-AU'):''));
+  text('g18Time',duration(item.start,item.end));$('g18Done').onclick=()=>dlg.close();
+  if($('g18ReviewUpload'))$('g18ReviewUpload').onclick=()=>{dlg.close();window.CGMV16OpenTab('scorecard');setTimeout(()=>$('ui163RoundActions').scrollIntoView({block:'center'}),380)};
+}
+function draw(){
+  if(!ready)return;
+  const done=finished(),live=active();
+  text('g18Who',name());text('g18Finish',done?'Round summary':'Finish round');
+  text('g18Resume',done?'View round summary':'Resume round');
+  $('g18Resume').hidden=!done&&!live;
+  $('g18Finish').disabled=!done&&!live&&!played();
+  text('g18StartShot',shot?'At ball · '+shot.club:'Track a shot');
+  for(const input of document.querySelectorAll('#scoregrid input,#scoreGrid input,#ui163PlayerName'))input.readOnly=done;
+  for(const id of ['ui16ScorePlus','ui16ScoreMinus','ui16ScoreSetPar','ui163SaveRound','saveRound','roundStart']){
+    if($(id))$(id).disabled=done;
+  }
+  if(home){
+    $('g18HomeFinish').hidden=done||!live;
+    if(/^GPS off/.test($('gpsQuality').textContent))text('gpsQuality',live?'GPS off · round open':'GPS off');
+    text('ui163StartRound',done||live?'New round':'Start round');
+    text('ui163HomeStatus',done?'Round saved. Start a new nine when you’re ready.':live?'Round in progress · scores save as you play.':'Personal rounds work without competition GPS.');
+    text('g18TitleHome',done?'Round finished':live?'Round in progress':'Ready to play?');
+    $('smartHoleNext').disabled=done||api()?.progress().phase==='last_green';
+    if(done){text('smartPhase','Finished');text('smartHoleStatus','Round saved. Choose New round to start another nine.')}
+    window.CGMV16Competition?.render();
+  }
+  text('g18Track',shot?'At ball':'Track shot');
+  if($('g18Track'))$('g18Track').hidden=done;
+  if($('g18StartShot'))$('g18StartShot').disabled=done;
+}
+function bag(base){
+  const samples=read(book,{});
+  return base.map(([club,m])=>{
+    const list=(samples[club]||[]).filter(x=>Number.isFinite(x)&&x>=10&&x<=350).slice(-9).sort((a,b)=>a-b);
+    if(list.length<3)return [club,m];
+    const mid=Math.floor(list.length/2),median=list.length%2?list[mid]:(list[mid-1]+list[mid])/2;
+    const blend=Math.min(1,list.length/6);
+    return [club,Math.round(Number(m)*(1-blend)+median*blend)];
+  });
+}
+function resetLearning(ask=true){
+  if(ask&&!confirm('Forget all learned shots on this device? Manual club settings are kept.'))return;
+  write(book,{});shot=null;
+  if(ask)window.GolfBag?.refresh();
+  learningView();draw();
+}
+function learningView(){
+  if(!$('g18Clubs')||!window.GolfBag)return;
+  const box=$('g18Clubs'),samples=read(book,{});box.replaceChildren();
+  for(const [club,m] of bag(GolfBag.base())){
+    const rows=samples[club]||[];
+    if(!rows.length)continue;
+    const row=document.createElement('div'),label=document.createElement('span'),undo=document.createElement('button');
+    label.textContent=club+' · '+(rows.length<3?rows.length+'/3 shots':m+' m · '+rows.length+' shots');
+    undo.textContent='Undo last';undo.type='button';undo.onclick=()=>{
+      if(!confirm('Remove the last '+club+' shot?'))return;
+      rows.pop();write(book,samples);GolfBag.refresh();learningView();
+    };
+    row.append(label,undo);box.append(row);
+  }
+  if(!box.children.length)box.textContent='No shots saved yet.';
+  text('g18StartShot',shot?'At ball · '+shot.club:'Track a shot');
+}
+function goodFix(){
+  const x=window.GolfGPS?.read();return x&&x.accuracy<=15?x:null;
+}
+function track(){
+  if(finished()||!window.GolfBag)return;
+  const base=GolfBag.base(),club=$('ui16Club')?.textContent.replace(/^Lay up · /,'');
+  if(!shot){
+    modal('track','Track a shot','<p>At your ball, choose the club you’re about to hit. Tap <b>At ball</b> when you reach the next lie.</p>'+
+      '<label>Club<select id="g18Club"></select></label><p id="g18Fix" role="status"></p>'+
+      '<button class="hot" id="g18Mark">Start shot</button><button id="g18Manual">Enter a known distance</button>');
+    if(!base.some(([c])=>c===club))$('g18Club').add(new Option('Choose your club','',true,true));
+    for(const [c] of base)$('g18Club').add(new Option(c,c,false,c===club));
+    const requireClub=()=>{
+      if($('g18Club').value)return true;
+      $('g18Club').focus();$('g18Club').required=true;$('g18Club').reportValidity();return false;
+    };
+    $('g18Manual').onclick=()=>{if(requireClub())confirmShot($('g18Club').value,null)};
+    const reading=$('g18Fix');
+    const update=()=>{
+      if(!dlg.open||$('g18Fix')!==reading)return;
+      const fix=goodFix();
+      text('g18Fix',fix?'GPS ready · ±'+Math.round(fix.accuracy)+' m':GolfGPS.on()?'Waiting for accuracy within 15 m.':'Turn on GPS to mark your shot.');
+      text('g18Mark',GolfGPS.on()?'Start shot':'Turn on GPS');
+      $('g18Mark').disabled=GolfGPS.on()&&!fix;
+      setTimeout(update,750);
+    };
+    update();
+    $('g18Mark').onclick=()=>{
+      if(!GolfGPS.on()){GolfGPS.start();return}
+      const fix=goodFix();if(!fix||!requireClub())return;
+      begin();shot={point:fix.point,accuracy:fix.accuracy,club:$('g18Club').value};
+      dlg.close();draw();learningView();toast(shot.club+' · Tap At ball when you get there.');
+    };
+  }else{
+    const end=goodFix();
+    if(!end){
+      modal('track','Waiting for GPS','<p>Get a fix within 15 m at the ball, then try again.</p><button class="hot" id="g18Retry">Check position</button><button id="g18Discard">Discard shot</button>');
+      $('g18Retry').onclick=()=>{if(!GolfGPS.on())GolfGPS.start();track()};
+      $('g18Discard').onclick=discardShot;return;
+    }
+    const distance=Math.round(L.latLng(shot.point).distanceTo(L.latLng(end.point)));
+    if(distance<Math.max(10,end.accuracy+shot.accuracy)||distance>350){
+      modal('track','Check the distance','<p>This reading is outside the useful range or too close to the GPS uncertainty. Try again at the ball.</p><button class="hot" id="g18Retry">Try again</button><button id="g18Discard">Discard shot</button>');
+      $('g18Retry').onclick=track;$('g18Discard').onclick=discardShot;return;
+    }
+    confirmShot(shot.club,distance);
+  }
+}
+function discardShot(){shot=null;dlg.close();draw();learningView()}
+function confirmShot(club,m){
+  modal('track',club+' distance','<p>'+(m?'GPS measures total distance including roll. Adjust it to your carry if you know where the ball landed. ':'')+
+    'Save only a typical full shot. Skip mishits, chips and lay-ups.</p><label>Distance in metres<input id="g18Metres" type="number" inputmode="numeric" min="10" max="350" value="'+(m||'')+'"></label>'+
+    '<p id="g18ShotError"></p><button class="hot" id="g18Keep">Save good shot</button><button id="g18Discard">Skip shot</button>');
+  $('g18Discard').onclick=discardShot;
+  $('g18Keep').onclick=()=>{
+    const v=Number($('g18Metres').value);
+    if(!Number.isInteger(v)||v<10||v>350)return text('g18ShotError','Enter a whole distance from 10 to 350 m.');
+    const logs=read(book,{});logs[club]=[...(logs[club]||[]),v].slice(-9);
+    if(!write(book,logs))return text('g18ShotError','Storage full. Free space to save this shot.');
+    discardShot();GolfBag.refresh();
+    const learned=bag(GolfBag.base()).find(x=>x[0]===club)[1];
+    toast(club+' · '+(logs[club].length>=3?'New estimate '+learned+' m':logs[club].length+' of 3 good shots saved'));
+  };
+}
+function alertText(item){
+  return item.title+(item.opened?' is open':' has closed'+(item.best?' · Best score '+item.best:''));
+}
+let polling=false;
+async function feed(){
+  if(!home||polling||!online()||document.hidden||!window.CGMV16Competition)return;
+  polling=true;
+  try{
+    const {c}=await CGMV16Competition.session();
+    const {data,error}=await c.rpc('golf_alert_feed');
+    if(error||!Array.isArray(data))return;
+    const seen=read('cgm18-last-alert',null);
+    if(data.length&&seen!==null&&data[0].id>seen)toast(alertText(data[0]),true);
+    write('cgm18-last-alert',data[0]?.id||0);
+    write('cgm18-alerts',data);showFeed();
+  }catch{}finally{polling=false}
+}
+function showFeed(){
+  const events=read('cgm18-alerts',[]),list=$('g18Alerts');list.replaceChildren();
+  for(const item of events){
+    const row=document.createElement('div');row.textContent=alertText(item)+' · '+new Date(item.created_at).toLocaleDateString('en-AU');list.append(row);
+  }
+  if(!events.length)list.textContent='New competitions and closing results will appear here.';
+}
+async function edge(action,subscription){
+  const {c}=await CGMV16Competition.session();
+  const {data,error}=await c.functions.invoke('golf-alerts',{body:{action,subscription}});
+  if(error||!data||data.error)throw Error('Check your connection and try again.');
+  return data;
+}
+function pushUI(){
+  const supported='serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const button=$('g18Push');
+  if(!supported){
+    button.hidden=true;
+    text('g18PushNote','Phone alerts need a compatible browser. On iPhone, add the app to your Home Screen and open it there.');
+    return;
+  }
+  const enabled=()=>read('cgm18-push',false)&&Notification.permission==='granted';
+  function display(){
+    text('g18Push',enabled()?'Turn off phone alerts':'Enable phone alerts');
+    text('g18PushNote',enabled()?'Phone alerts are on for this device.':'Get notified when the club opens a competition or posts closing results.');
+  }
+  display();
+  button.onclick=async()=>{
+    button.disabled=true;
+    try{
+      if(!online())throw Error('Reconnect to change your phone alerts.');
+      const off=enabled();
+      if(!off&&await Notification.requestPermission()!=='granted')throw Error('Allow notifications in your browser or phone settings.');
+      const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Reload once online and try again.')),7000))]);
+      let sub=await reg.pushManager.getSubscription();
+      if(off){
+        if(sub){
+          try{await edge('unsubscribe',sub.toJSON())}finally{await sub.unsubscribe();write('cgm18-push',false);}
+        }
+        write('cgm18-push',false);
+      }else{
+        if(!sub){
+          const {key}=await edge('key');
+          const b64=key.replace(/-/g,'+').replace(/_/g,'/');
+          const bytes=Uint8Array.from(atob(b64+'='.repeat((4-b64.length%4)%4)),c=>c.charCodeAt(0));
+          sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+        }
+        await edge('subscribe',sub.toJSON());write('cgm18-push',true);
+      }
+      display();
+    }catch(e){display();text('g18PushNote',e.message||'Could not change notifications.')}
+    finally{button.disabled=false}
+  };
+}
+async function offline(){
+  const say=t=>{text('offlineStatus',t);text('g18Offline',t)};
+  if(!('serviceWorker' in navigator)){say('Offline setup needs a secure website.');return}
+  try{
+    if(home)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='club')window.CGMV16OpenTab?.('competition')});
+    await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Offline download pending')),30000))]);
+    const check=async()=>{
+      if(!home)return;
+      const list=await caches.keys();
+      const installed=list.includes('condamine-golf-v18');
+      const keys=installed?await (await caches.open('condamine-golf-v18')).keys():[];
+      const ok=['index.html','vendor/leaflet.js','vendor/leaflet.css','offline-course.jpg','player-ui-v16.js','golf18.js','gps18.js','mobile-shell.css','golf18.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
+      say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
+    };
+    navigator.serviceWorker.addEventListener('controllerchange',check);
+    window.addEventListener('online',check);window.addEventListener('offline',check);
+    if(reg.active)await check();
+  }catch{say('Offline setup unavailable. Open the app online and refresh.')}
+}
+function setupComp(){
+  const panel=$('liveComp').querySelector('.fold-body');
+  panel.insertAdjacentHTML('beforeend','<section class="g18-card"><h3>Competition alerts</h3><p id="g18PushNote" role="status"></p><button id="g18Push" type="button">Enable phone alerts</button><div id="g18Alerts"></div></section>');
+  pushUI();showFeed();feed();
+  window.addEventListener('online',feed);document.addEventListener('visibilitychange',feed);
+  setInterval(feed,60000);
+}
+function init(){
+  if(ready)return;
+  if(home&&!api()){document.addEventListener('cgm:round-ready',init,{once:true});return}
+  ready=true;
+  if(!record.id||(home&&record.id!==api().getId())){
+    const restored=home?api().progress():{};
+    record={id:home?api().getId():uuid()};
+    if(played()||restored.completed?.length||restored.teeSeen||window.CGMShareRound?.isActive())record.start=restored.startedAt||Date.now();
+    write(key,record);
+  }
+  document.body.insertAdjacentHTML('beforeend','<dialog class="g18-modal" id="g18Modal" aria-labelledby="g18Title"></dialog><button type="button" id="g18Toast" role="status" hidden></button>');
+  dlg=$('g18Modal');
+  const profileTools='<div class="g18-tools"><button id="g18Edit" type="button">Profile · <span id="g18Who"></span></button><button type="button" id="g18Install">Add to Home Screen</button></div>';
+  const actions='<div class="g18-buttons"><button type="button" id="g18Finish">Finish round</button></div>';
+  if(home){
+    const header=document.querySelector('.cgm-v163-home-head');
+    header.innerHTML='<span class="cgm-v163-home-kicker">CONDAMINE · NINE HOLES</span><h2 id="g18TitleHome">Ready to play?</h2>'+profileTools;
+    $('ui163StartRound').insertAdjacentHTML('beforebegin','<button type="button" id="g18Resume" class="g18-resume">Resume round</button>');
+    $('ui163RoundActions').insertAdjacentHTML('afterend',actions);
+    $('ui163StartShare').insertAdjacentHTML('afterend','<button type="button" id="g18HomeFinish">Finish round</button>');
+    $('g18HomeFinish').onclick=finish;
+    $('cgmV163Home').insertAdjacentHTML('beforeend','<small id="g18Offline" role="status">Checking the offline map…</small>');
+    const n=read(profile);
+    if(finished()&&record.name)$('ui163PlayerName').value=record.name;
+    else if(n&&!window.CGMV16Competition?.hasPending())$('ui163PlayerName').value=n;
+    setupComp();
+    $('ui163StartRound').closest('.cgm-v163-home-actions').querySelector('#g18Resume').onclick=()=>finished()?summary(record):CGMV16OpenTab('scorecard');
+    if(!finished())GolfGPS.resume();
+  }else{
+    $('scoreGrid').insertAdjacentHTML('beforebegin',profileTools+'<button type="button" id="g18Resume">Resume round</button>');
+    $('saveRound').parentElement.insertAdjacentHTML('afterend',actions);
+    $('g18Resume').onclick=()=>finished()?summary(record):$('ui16ScoreEditor').scrollIntoView({block:'center'});
+    $('gps').parentElement.insertAdjacentHTML('afterend','<div id="guestQuality" role="status"></div>');
+  }
+  $('g18Edit').onclick=editProfile;$('g18Install').onclick=installPrompt;$('g18Install').hidden=standalone();
+  $('g18Finish').onclick=finish;
+  $('ui161CaddieDetails').insertAdjacentHTML('beforebegin','<button type="button" id="g18Track">Track shot</button>');
+  $('g18Track').onclick=track;
+  if(!home&&!finished())GolfGPS.resume();
+  const host=home?$('v13Advanced'):$('caddie').querySelector('summary');
+  host.insertAdjacentHTML(home?'beforebegin':'afterend','<section class="g18-card"><h3>Learn my distances</h3><p>Track a full shot from your ball to its next lie. After three good shots with a club, Smart Caddie starts adjusting its estimate using the median of your last nine. Your saved shots stay on this device.</p><button type="button" id="g18StartShot">Track a shot</button><details><summary>My tracked clubs</summary><div id="g18Clubs"></div><button id="g18Forget" type="button">Forget learned distances</button></details><small>Saving manual distances or restoring defaults resets learning for this bag.</small></section>');
+  $('g18StartShot').onclick=track;$('g18Forget').onclick=()=>resetLearning();
+  document.addEventListener('cgm:round-reset',newCard);
+  document.addEventListener('cgm:scorecard-saved',()=>{begin();draw()});
+  document.addEventListener('cgm:holechange',()=>{if(finished())draw()});
+  if(home){
+    $('smartHoleNext').addEventListener('click',begin);
+    $('roundStart').addEventListener('click',begin);
+    document.addEventListener('cgm:sharing-change',draw);
+  }
+  draw();learningView();offline();
+  if(!read(install)&&!standalone())installPrompt();else askProfile();
+  dlg.addEventListener('cancel',e=>{
+    if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
+  });
+}
+return {init,draw,begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+})();

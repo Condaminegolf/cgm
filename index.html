@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#fbfaf5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Condamine GPS"><title>Condamine Golf GPS · Version 9</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#fbfaf5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Condamine GPS"><title>Condamine Golf GPS · Version 18</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=146"><link rel="icon" type="image/png" href="icon-192.png?v=146">
 
 <style>
@@ -133,8 +133,8 @@ header{flex-wrap:wrap}
 .smart-hole-steps span.done{background:#346b4b;color:#fff}.smart-hole-steps span.current{background:#ed5f40;color:#fff;border-color:#ed5f40}
 .smart-hole-actions{display:flex;gap:8px;flex-wrap:wrap}.smart-hole-actions button{flex:1;min-width:160px}
 html[data-theme=light] .smart-hole-steps span{background:#e6eee3;color:#364139}html[data-theme=light] .smart-hole-steps span.done{background:#346b4b;color:#fff}html[data-theme=light] .smart-hole-steps span.current{background:#ed5f40;color:#fff}
-</style><style id="round-sharing-css">#roundProgressPanel .fold-body{display:grid;gap:11px}.round-share-grid{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.round-share-grid label{font-size:13px;font-weight:700;flex:1;min-width:140px}.round-share-grid select{flex:1;min-width:140px}.round-share-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.round-share-stats>div{background:var(--surface,#224533);border:1px solid #6b80674d;border-radius:12px;padding:12px}.round-share-stats small{display:block;font-size:11px;color:var(--muted,#b3cdb8)}.round-share-stats strong{display:block;margin-top:5px;font-size:clamp(18px,4.5vw,25px)}.round-share-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.round-share-buttons button{flex:1;min-width:125px}.round-share-url{display:block;overflow-wrap:anywhere;font-size:12px;color:#e89779;margin:8px 0;padding:8px;background:#344e3955;border-radius:9px}html[data-theme=light] .round-share-url{color:#a63e29}html[data-theme=light] .round-share-stats>div{background:#eef1e8}html[data-theme=light] .round-share-stats small{color:#596d5d}</style><script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem('cgm-player-theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}})();</script><style id="v146-logo-styles">.cgm-brand-row{display:flex;align-items:center;gap:12px}.cgm-logo{width:67px;height:67px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}header .cgm-brand-row .club-brand{min-width:0}@media(max-width:480px){.cgm-logo{width:52px;height:52px}.cgm-brand-row{gap:8px}header .cgm-brand-row .club-brand__title{font-size:clamp(18px,5vw,24px)!important}header .cgm-brand-row .club-brand__sub{font-size:9px!important;letter-spacing:.1em!important}}</style><style>.cgm-menu{position:fixed;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:1000;width:42px;height:42px;padding:5px;border-radius:50%;border:2px solid #f45c3c;background:#193727;color:#fff}.cgm-drawer{position:fixed;z-index:1500;top:0;bottom:0;right:0;width:min(330px,88vw);padding:25px;background:var(--club-paper,#fbfaf5);color:#292d28;box-shadow:-15px 0 50px #0006;border-left:3px solid #f45c3c}.cgm-drawer a{display:block;color:#292d28;padding:15px;margin:12px 0;text-decoration:none;border:1px solid #e0dfd4;border-radius:12px}.cgm-drawer a[aria-current]{border-color:#f45c3c}.cgm-drawer p{font-size:13px}.cgm-drawer[hidden]{display:none!important}header{padding-right:58px!important}</style><link rel="stylesheet" href="mobile-shell.css">
-</head><body><header class="cgm-mobile-header"><div class="cgm-header-inner"><div class="cgm-header-top"><div class="cgm-brand-row cgm-nav-brand"><img class="cgm-logo" src="condamine-golf-logo.png" alt="Condamine Golf course emblem" width="67" height="67"><div class="club-brand"><span class="club-brand__eyebrow">Established 1964 · Condamine</span><strong class="club-brand__title">Condamine</strong><span class="club-brand__sub">Sports Club · Golf GPS</span><span class="club-brand__rule" aria-hidden="true"></span></div></div><button id="courseMenu" class="cgm-menu-button" type="button" aria-label="Choose course" aria-controls="courseDrawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div class="cgm-header-meta"><div id="gpsQuality" aria-live="polite">GPS off</div><div class="theme-control" role="group" aria-label="Appearance"><button type="button" id="themeDark" aria-pressed="true">🌙 Dark</button><button type="button" id="themeLight" aria-pressed="false">☀ Light</button></div></div></div></header><div id="cgmDrawerBackdrop" class="cgm-drawer-backdrop" hidden aria-hidden="true"></div><nav id="courseDrawer" class="cgm-course-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="cgmDrawerTitle"><div class="cgm-drawer-heading"><div><span class="cgm-drawer-eyebrow">CONDAMINE GOLF GPS</span><h2 id="cgmDrawerTitle">Choose course</h2></div><button id="courseClose" type="button" class="cgm-drawer-close" aria-label="Close course menu">×</button></div><div class="cgm-course-links"><a href="./index.html" aria-current="page">✓ Condamine Sports Club</a><a href="./miles.html">Miles Golf Club · Guest</a><a href="./chinchilla.html">Chinchilla Golf Club · Guest</a></div><div class="cgm-drawer-note"><p>Miles and Chinchilla rounds are separate from Condamine competitions and statistics.</p></div></nav><div id="fatal" role="alert"></div><div id="map" aria-label="Interactive map showing golf fairways and distance marker"></div>
+</style><style id="round-sharing-css">#roundProgressPanel .fold-body{display:grid;gap:11px}.round-share-grid{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.round-share-grid label{font-size:13px;font-weight:700;flex:1;min-width:140px}.round-share-grid select{flex:1;min-width:140px}.round-share-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.round-share-stats>div{background:var(--surface,#224533);border:1px solid #6b80674d;border-radius:12px;padding:12px}.round-share-stats small{display:block;font-size:11px;color:var(--muted,#b3cdb8)}.round-share-stats strong{display:block;margin-top:5px;font-size:clamp(18px,4.5vw,25px)}.round-share-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.round-share-buttons button{flex:1;min-width:125px}.round-share-url{display:block;overflow-wrap:anywhere;font-size:12px;color:#e89779;margin:8px 0;padding:8px;background:#344e3955;border-radius:9px}html[data-theme=light] .round-share-url{color:#a63e29}html[data-theme=light] .round-share-stats>div{background:#eef1e8}html[data-theme=light] .round-share-stats small{color:#596d5d}</style><script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem('cgm-player-theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}})();</script><style id="v146-logo-styles">.cgm-brand-row{display:flex;align-items:center;gap:12px}.cgm-logo{width:67px;height:67px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}header .cgm-brand-row .club-brand{min-width:0}@media(max-width:480px){.cgm-logo{width:52px;height:52px}.cgm-brand-row{gap:8px}header .cgm-brand-row .club-brand__title{font-size:clamp(18px,5vw,24px)!important}header .cgm-brand-row .club-brand__sub{font-size:9px!important;letter-spacing:.1em!important}}</style><style>.cgm-menu{position:fixed;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:1000;width:42px;height:42px;padding:5px;border-radius:50%;border:2px solid #f45c3c;background:#193727;color:#fff}.cgm-drawer{position:fixed;z-index:1500;top:0;bottom:0;right:0;width:min(330px,88vw);padding:25px;background:var(--club-paper,#fbfaf5);color:#292d28;box-shadow:-15px 0 50px #0006;border-left:3px solid #f45c3c}.cgm-drawer a{display:block;color:#292d28;padding:15px;margin:12px 0;text-decoration:none;border:1px solid #e0dfd4;border-radius:12px}.cgm-drawer a[aria-current]{border-color:#f45c3c}.cgm-drawer p{font-size:13px}.cgm-drawer[hidden]{display:none!important}header{padding-right:58px!important}</style><link rel="stylesheet" href="mobile-shell.css?v=18">
+<link rel="stylesheet" href="golf18.css?v=18"><script src="gps18.js?v=18"></script><script src="golf18.js?v=18"></script></head><body><header class="cgm-mobile-header"><div class="cgm-header-inner"><div class="cgm-header-top"><div class="cgm-brand-row cgm-nav-brand"><img class="cgm-logo" src="condamine-golf-logo.png" alt="Condamine Golf course emblem" width="67" height="67"><div class="club-brand"><span class="club-brand__eyebrow">Established 1964 · Condamine</span><strong class="club-brand__title">Condamine</strong><span class="club-brand__sub">Sports Club · Golf GPS</span><span class="club-brand__rule" aria-hidden="true"></span></div></div><button id="courseMenu" class="cgm-menu-button" type="button" aria-label="Choose course" aria-controls="courseDrawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div class="cgm-header-meta"><div id="gpsQuality" aria-live="polite">GPS off</div><div class="theme-control" role="group" aria-label="Appearance"><button type="button" id="themeDark" aria-pressed="true">🌙 Dark</button><button type="button" id="themeLight" aria-pressed="false">☀ Light</button></div></div></div></header><div id="cgmDrawerBackdrop" class="cgm-drawer-backdrop" hidden aria-hidden="true"></div><nav id="courseDrawer" class="cgm-course-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="cgmDrawerTitle"><div class="cgm-drawer-heading"><div><span class="cgm-drawer-eyebrow">CONDAMINE GOLF GPS</span><h2 id="cgmDrawerTitle">Choose course</h2></div><button id="courseClose" type="button" class="cgm-drawer-close" aria-label="Close course menu">×</button></div><div class="cgm-course-links"><a href="./index.html" aria-current="page">✓ Condamine Sports Club</a><a href="./miles.html">Miles Golf Club · Guest</a><a href="./chinchilla.html">Chinchilla Golf Club · Guest</a></div><div class="cgm-drawer-note"><p>Miles and Chinchilla rounds are separate from Condamine competitions and statistics.</p></div></nav><div id="fatal" role="alert"></div><div id="map" aria-label="Interactive map showing golf fairways and distance marker"></div>
 <main>
 <div class="toolbar cgm-hole-toolbar"><label for="hole">Hole</label><select id="hole" aria-label="Choose hole"></select><button id="gps" class="primary">◎ Live GPS</button><button id="fit">View hole</button><button id="rangeToggle" class="primary" aria-pressed="false">Rangefinder</button></div>
 
@@ -147,8 +147,8 @@ html[data-theme=light] .smart-hole-steps span{background:#e6eee3;color:#364139}h
 <p class="v13-note">Planning estimate only. Wind, elevation, lie, temperature, hazards and rollout aren't included. For a marker, this suggests a club to <em>reach the marker</em>, not the remaining shot to the green.</p></div></details>
 <div class="toolbar"><button id="tee">Use tee position</button><button id="clear">Clear marker</button><label for="basemap" class="note" style="margin:0">Map layer</label><select id="basemap" aria-label="Choose map imagery"><option value="auto">Auto · Esri / Queensland</option><option value="queensland">Queensland aerial</option><option value="satellite">Satellite (Esri)</option><option value="street">Street map</option><option value="offline">Offline aerial</option></select></div>
 <details class="panel section-fold" id="shotPlanner"><summary>Shot planner</summary><div class="fold-body"><div class="switchrow"><label><input type="checkbox" id="rings"> 100 / 150 / 200 m green rings</label><label><input type="checkbox" id="auto" checked> Smart hole auto-advance</label></div><p class="note">Tap to place an orange landing marker, or drag it to fine-tune. Distances show current position → marker and marker → green. Rings are measured from the saved green point.</p><p id="offlineStatus" class="note" role="status">Checking offline map resources…</p><div class="legend"><span><i class="dot" style="background:#d6ee8d"></i>Green</span><span><i class="dot" style="background:#70beff"></i>Tee</span><span><i class="dot" style="background:#ff8d91"></i>Hazard</span><span><i class="dot" style="background:#ffa745"></i>Target</span></div></div></details>
-<details class="panel section-fold" id="digitalScorecard"><summary>Digital scorecard · 9 holes (Par 36)</summary><div class="fold-body"><div id="scoregrid" class="scoregrid"></div><div class="scorefooter"><strong id="total">Total: 0 strokes</strong><button id="newRound">New round</button><button id="export">Export scores</button></div><p class="note">Strokes are saved on this device automatically. Official pars from the Condamine Sports Club holes document. Under/over-par is calculated for holes played; blank holes are excluded. Export before clearing or changing devices.</p>
-<details class="panel section-fold" id="competition"><summary>Past Rounds</summary><div class="fold-body"><p class="note">Saved local scorecards from this device. These are not live competition results. Export or import saved rounds to transfer them between devices.</p><div class="lbtoolbar"><input id="eventName" maxlength="70" aria-label="Competition name" placeholder="Round or event name (e.g. Saturday golf)"><input id="playerName" maxlength="50" aria-label="Player name" placeholder="Player name"><button id="submitScore" class="primary">Save to Past Rounds</button></div><div class="lbtoolbar" style="margin-top:8px"><button id="exportBoard">Export past rounds</button><button id="importBoard">Import past rounds</button><input id="boardFile" type="file" accept=".json,application/json" class="hidden"><button id="resetBoard">Clear past rounds</button></div><div style="overflow-x:auto;margin-top:10px"><table class="lbtable"><thead><tr><th>#</th><th>Player</th><th>Holes</th><th>Strokes</th><th></th></tr></thead><tbody id="leaderBody"></tbody></table></div><p id="boardStatus" class="note">Nine completed holes required for a ranked total. No official pars or handicap scoring have been supplied.</p></div></details></div></details>
+<details class="panel section-fold" id="digitalScorecard"><summary>Digital scorecard · 9 holes (Par 36)</summary><div class="fold-body"><div id="scoregrid" class="scoregrid"></div><div class="scorefooter"><strong id="total">Total: 0 strokes</strong><button id="export">Export scores</button></div><p class="note">Strokes are saved on this device automatically. Official pars from the Condamine Sports Club holes document. Under/over-par is calculated for holes played; blank holes are excluded. Export before clearing or changing devices.</p>
+<details class="panel section-fold" id="competition"><summary>Past Rounds</summary><div class="fold-body"><p class="note">Saved local scorecards from this device. These are not live competition results. Export or import saved rounds to transfer them between devices.</p><div class="lbtoolbar" style="margin-top:8px"><button id="exportBoard">Export past rounds</button><button id="importBoard">Import past rounds</button><input id="boardFile" type="file" accept=".json,application/json" class="hidden"><button id="resetBoard">Clear past rounds</button></div><div style="overflow-x:auto;margin-top:10px"><table class="lbtable"><thead><tr><th>#</th><th>Player</th><th>Holes</th><th>Strokes</th><th></th></tr></thead><tbody id="leaderBody"></tbody></table></div><p id="boardStatus" class="note">Nine completed holes required for a ranked total. No official pars or handicap scoring have been supplied.</p></div></details></div></details>
 <details class="panel section-fold" id="smartHolePanel" aria-label="Smart Hole Progression">
   <summary>⛳ Smart Hole Progression <span class="smart-hole-subtitle">· Tee → green → next tee</span></summary>
   <div class="fold-body">
@@ -156,7 +156,7 @@ html[data-theme=light] .smart-hole-steps span{background:#e6eee3;color:#364139}h
     <div class="smart-hole-meta"><strong id="smartPlayingHole">Hole 1 of 9</strong><span id="smartPhase">Waiting at tee</span></div>
     <div id="smartHoleSteps" class="smart-hole-steps" aria-label="Progress through nine holes"></div>
     <p id="smartHoleStatus" class="note" role="status">Enable Live GPS near a tee to begin automatic progression.</p>
-    <div class="smart-hole-actions"><button type="button" id="smartHoleNext" class="primary">Finished this hole · Next</button><button type="button" id="smartHoleRestart">Start a new nine</button></div>
+    <div class="smart-hole-actions"><button type="button" id="smartHoleNext" class="primary">Finished this hole · Next</button><button type="button" id="smartHoleRestart">New round</button></div>
     <p class="note">Auto-advance needs two good GPS readings near a tee, the green and the following tee. Manual hole selection remains available at the top. Share My Round uses this confirmed hole.</p>
   </div>
 </details>
@@ -165,10 +165,10 @@ html[data-theme=light] .smart-hole-steps span{background:#e6eee3;color:#364139}h
  <div class="round-share-grid"><label for="roundDuration">Typical time for nine holes</label><select id="roundDuration"><option value="90">1 hr 30 min</option><option value="105">1 hr 45 min</option><option value="120">2 hours</option><option value="135" selected>2 hr 15 min</option><option value="150">2 hr 30 min</option><option value="180">3 hours</option><option value="210">3 hr 30 min</option></select></div>
  <div class="round-share-stats"><div><small>Current hole</small><strong id="roundShareHole">Hole 1 of 9</strong></div><div><small>Expected finish (QLD)</small><strong id="roundEta">—</strong></div></div>
  <button type="button" class="primary" id="roundStart">Create link for current round</button>
- <div id="roundActions" hidden><a id="roundShareLink" href="#" target="_blank" rel="noreferrer noopener" class="round-share-url" hidden>Progress link</a><div class="round-share-buttons"><button type="button" class="primary" id="roundShare">↗ Share by text</button><button type="button" id="roundCopy">Copy link</button><button type="button" id="roundSync">Sync now</button></div><div class="round-share-buttons"><button type="button" id="roundFinish">Finished round</button><button type="button" id="roundStop">Stop sharing</button></div></div>
+ <div id="roundActions" hidden><a id="roundShareLink" href="#" target="_blank" rel="noreferrer noopener" class="round-share-url" hidden>Progress link</a><div class="round-share-buttons"><button type="button" class="primary" id="roundShare">↗ Share by text</button><button type="button" id="roundCopy">Copy link</button><button type="button" id="roundSync">Sync now</button></div><div class="round-share-buttons"><button type="button" id="roundFinish">Finish round</button><button type="button" id="roundStop">Stop sharing</button></div></div>
  <p id="roundShareStatus" class="note" role="status">Not sharing.</p><p class="note">Sharing lasts up to 6 hours unless stopped. The link shows only hole number and ETA, never your exact location or scores. Updates need this app to stay open and online — iPhone background/locked-screen updates are not guaranteed. Anyone who has the link can view it while active.</p>
  </div></details>
-<details class="panel section-fold" id="clubHub"><summary>Club calendar & notices</summary><div class="fold-body"><h2>📅 Upcoming Club Competitions</h2><p class="note">Dates and entry details are published by authorised club administrators. Events require internet to refresh.</p><button type="button" id="v11Reload">Refresh club updates</button><div id="v11Events" class="note" aria-live="polite">Loading events…</div><h2>📣 Condamine Sports Club</h2><div id="v11Notices" class="note">Loading club notices…</div></div></details><details class="panel section-fold" id="playerStats"><summary>My competition statistics</summary><div class="fold-body"><h2>📈 My competition statistics</h2><p class="note">Stats belong to your current player login on this device. Anonymous accounts may be lost if browser data is cleared.</p><button id="v11StatsReload" type="button">Update my statistics</button><div id="v11Stats" class="note" aria-live="polite">Join a live competition to see your results.</div></div></details><details class="panel section-fold clubinfo" id="clubRules"><summary>Club rules & hole pars</summary><div class="fold-body"><h2>Condamine Sports Club — Course Rules</h2><p class="note">From the club's <em>Hols.pdf</em> holes and rules document. Read together with the Rules of Golf. Follow the latest directions from the club or competition committee.</p><div class="course-pars"><strong>Official hole pars</strong><div class="par-grid"><span>Hole 1<b>Par 4</b></span><span>Hole 2<b>Par 4</b></span><span>Hole 3<b>Par 4</b></span><span>Hole 4<b>Par 4</b></span><span>Hole 5<b>Par 3</b></span><span>Hole 6<b>Par 4</b></span><span>Hole 7<b>Par 5</b></span><span>Hole 8<b>Par 4</b></span><span>Hole 9<b>Par 4</b></span></div><p><strong>Total: Par 36</strong></p></div>
+<details class="panel section-fold" id="clubHub"><summary>Club calendar & notices</summary><div class="fold-body"><h2>📅 Upcoming Club Competitions</h2><p class="note">Dates and entry details are published by authorised club administrators. Events require internet to refresh.</p><button type="button" id="v11Reload">Refresh club updates</button><div id="v11Events" class="note" aria-live="polite">Loading events…</div><h2>📣 Condamine Sports Club</h2><div id="v11Notices" class="note">Loading club notices…</div></div></details><details class="panel section-fold" id="playerStats"><summary>My competition statistics</summary><div class="fold-body"><h2>📈 My competition statistics</h2><p class="note">Stats belong to your current player login on this device. Anonymous accounts may be lost if browser data is cleared.</p><button id="v11StatsReload" type="button">Update my statistics</button><div id="v11Stats" class="note" aria-live="polite">Upload a round to see your results.</div></div></details><details class="panel section-fold clubinfo" id="clubRules"><summary>Club rules & hole pars</summary><div class="fold-body"><h2>Condamine Sports Club — Course Rules</h2><p class="note">From the club's <em>Hols.pdf</em> holes and rules document. Read together with the Rules of Golf. Follow the latest directions from the club or competition committee.</p><div class="course-pars"><strong>Official hole pars</strong><div class="par-grid"><span>Hole 1<b>Par 4</b></span><span>Hole 2<b>Par 4</b></span><span>Hole 3<b>Par 4</b></span><span>Hole 4<b>Par 4</b></span><span>Hole 5<b>Par 3</b></span><span>Hole 6<b>Par 4</b></span><span>Hole 7<b>Par 5</b></span><span>Hole 8<b>Par 4</b></span><span>Hole 9<b>Par 4</b></span></div><p><strong>Total: Par 36</strong></p></div>
 <details open><summary>Preferred Lies</summary><p>Preferred lies are in effect throughout the course. A ball in a poor lie may be lifted and placed within one scorecard length of its original position, no nearer the hole. It must remain in the same general area of the course and must not be placed on a putting surface. Where practical, place the ball on the nearest available tuft of grass rather than bare ground.</p></details>
 <details><summary>Power Lines</summary><p>If a player's ball strikes an overhead power line crossing the course, the stroke is cancelled. Replay the stroke from its original position without penalty.</p></details>
 <details><summary>Sand Greens</summary><p>When on a sand green, mark and lift your ball, smooth a putting path from your ball to the hole, and replace the ball on the smoothed path at its original position or an equivalent position. Complete your putt. After holing out, remove sand from the hole and re-rake the putting surface for the next group.</p></details>
@@ -177,7 +177,7 @@ html[data-theme=light] .smart-hole-steps span{background:#e6eee3;color:#364139}h
 <details><summary>Campdraft Arena — No Shots Over the Arena</summary><p>Do not play shots over the Campdraft Arena. For the safety of people, livestock and infrastructure, players must not attempt to hit over this area under any circumstances. Damage to campdraft arena equipment may be invoiced for the cost of repairs.</p></details>
 <p class="note">Source: Condamine Sports Club, <em>Hols.pdf</em>, page 1. For competition rulings consult the club committee.</p></div></details>
 <div id="message" class="status" role="status">Map ready. Tap to place a target marker.</div><details><summary class="note">GPS, accuracy and fairway notes</summary><p class="note">Location accuracy is the phone's reported horizontal accuracy in metres (approximately a confidence radius), not guaranteed rangefinder precision. Auto-hole detection checks your position against mapped fairways and uses nearest-tees/greens only within a limited range. Close or overlapping holes can be ambiguous; you can override the hole manually. Club course markers and fairway boundaries are read-only. Automatic imagery uses Esri through zoom 18 and Queensland aerial at zoom 19 and above. Internet access is needed for live imagery; the supplied aerial image remains available offline.</p></details>
-</main><script id="condamine-inline-app" type="text/plain">
+</main><link rel="stylesheet" href="vendor/leaflet.css"><script src="vendor/leaflet.js"></script><script id="condamine-inline-app" type="text/plain">
 'use strict';
 let COURSE={"schema":"condamine-golf-course-v2","holes":{"1":{"green":[-26.94933951105403,150.13619363307956],"tee":[-26.951209678730624,150.13801217079165],"hazards":[[-26.9511474957478,150.13661205768588],[-26.951113969046745,150.13632237911227],[-26.951008736197107,150.13625800609591],[-26.95063563712022,150.1363652944565],[-26.950788703557627,150.1367032527924],[-26.950779136911382,150.13712704181674],[-26.950645203778645,150.1374971866608],[-26.950344209495835,150.13647794723514],[-26.950066775330654,150.13657450675967],[-26.949779773751395,150.1367032527924]],"fairway":[[-26.951126093479544,150.13801810720872],[-26.95116913246582,150.1381254096753],[-26.951326941941566,150.138103949182],[-26.95150387957581,150.1365105075528],[-26.951422583940516,150.13565208781986],[-26.94998794543277,150.13585596250644],[-26.94955276814178,150.13585596250644],[-26.949332787772832,150.1358988834931],[-26.949227579618498,150.13609202793302],[-26.949218015235942,150.13622615601625],[-26.94924192619076,150.13640320508617],[-26.9494332136467,150.13647295168948],[-26.95006924210304,150.13645685631948],[-26.95116435035703,150.13620469552293],[-26.951154786138893,150.137438673889]]},"2":{"green":[-26.951859535192803,150.1349759101868],"tee":[-26.948947380954955,150.13545870780948],"hazards":[],"fairway":[[-26.94884795339274,150.13539542942013],[-26.94884795339274,150.13558857386008],[-26.949115756676353,150.13565295534002],[-26.95045476354848,150.13548127139345],[-26.951898960268988,150.13514863374692],[-26.95206155079352,150.13492329856703],[-26.951889396113167,150.13483745659377],[-26.95050258492822,150.13510571276026],[-26.949211400551984,150.13530958744684]]},"3":{"green":[-26.948650917805267,150.13398885726932],"tee":[-26.950994578442202,150.13475060462955],"hazards":[],"fairway":[[-26.951200811164597,150.13473026556468],[-26.951028655169235,150.1349770612379],[-26.95043567139421,150.1349234100046],[-26.949154050640097,150.13498779148452],[-26.94864713691636,150.13429032545156],[-26.948513234797314,150.13395768780507],[-26.948675830206888,150.13380746435178],[-26.94886711862366,150.13398987854507],[-26.94927838762033,150.13464442359137],[-26.950454799951782,150.1345585816181],[-26.95091388435955,150.13454785137145]]},"4":{"green":[-26.95108010300627,150.1343482732773],"tee":[-26.948631359227225,150.1337152719498],"hazards":[],"fairway":[[-26.9485361542817,150.13365624924543],[-26.948618441798327,150.133904081711],[-26.949880939991917,150.13361436505116],[-26.950894754059707,150.13437621256412],[-26.951172116696835,150.13450497552404],[-26.9512581946178,150.1342903705908],[-26.950990396425507,150.13397919343765],[-26.9500339691149,150.1333568391313],[-26.949326207679086,150.13339976011792]]},"5":{"green":[-26.95240943809305,150.13480424880984],"tee":[-26.951343105202376,150.13401031494143],"hazards":[],"fairway":[[-26.95125991968785,150.13398397316118],[-26.9513077407259,150.13412883149113],[-26.952359798428997,150.1349121394974],[-26.95246978571262,150.13489067900406],[-26.952479349819182,150.13465997870085],[-26.951398600642342,150.1339142265579]]},"6":{"green":[-26.951169063906637,150.13864590774804],"tee":[-26.952400581765552,150.13556599617007],"hazards":[],"fairway":[[-26.952460225852253,150.1354751198596],[-26.95247935406615,150.13560924794282],[-26.951962891150927,150.137363643272],[-26.95126470603958,150.13879076607793],[-26.951130807030744,150.13876394046127],[-26.951111678587885,150.1386405426247],[-26.95114993547031,150.13852787503475],[-26.952082442962254,150.13600090194598],[-26.952273725596488,150.13550731059954]]},"7":{"green":[-26.953059754581204,150.13448238372806],"tee":[-26.951318984505104,150.13916015625003],"hazards":[],"fairway":[[-26.95121978973291,150.13926883828523],[-26.951468458997837,150.13930102902523],[-26.9526257202804,150.13819581361906],[-26.953237820615808,150.13447241802757],[-26.953084795843683,150.134268543341],[-26.952922206795574,150.13450460876757],[-26.952166642846745,150.13768076177934],[-26.95132499602735,150.13888254940542]]},"8":{"green":[-26.95323189655276,150.1386666297913],"tee":[-26.95358619053726,150.13605415821078],"hazards":[[-26.95352879207264,150.13631701469424],[-26.953791868128782,150.13624191284183],[-26.953825350491872,150.13647794723514],[-26.95354314169154,150.13653159141543]],"fairway":[[-26.953536086069146,150.13594707861927],[-26.95370345623267,150.13592561812592],[-26.953626944188777,150.13776585542834],[-26.953263511270748,150.13881741960114],[-26.953129614637025,150.13869402176456],[-26.95331611347617,150.1374385829052]]},"9":{"green":[-26.951730427166353,150.13942837715152],"tee":[-26.953385767231175,150.1391011476517],"hazards":[[-26.95228083968539,150.1398950815201],[-26.952491302910424,150.13939619064334],[-26.952826129958236,150.1386880874634],[-26.95214690833754,150.13987898826602],[-26.951965144110805,150.13964831829074],[-26.95205124299161,150.13939619064334],[-26.952079942603923,150.13921380043033],[-26.95192209464576,150.1392459869385],[-26.951888611717113,150.13912260532382],[-26.952022543372,150.13890802860263],[-26.95224257360225,150.13873636722568],[-26.952538926706833,150.13851106166842]],"fairway":[[-26.953521787973347,150.13904797954953],[-26.953363981571442,150.13928404497605],[-26.9524506129038,150.14029805328556],[-26.95195327816007,150.14032487890222],[-26.951628096563855,150.13999760637907],[-26.95158983984381,150.13937525207268],[-26.951690263706283,150.13925185423608],[-26.951690263706283,150.13925185423608],[-26.95189111116275,150.139396712566],[-26.951991534756736,150.13978836656915],[-26.952182817545328,150.13997614588573],[-26.95241713851881,150.1398259224325],[-26.953215738992586,150.1390104236862]]}}};
 const $=id=>document.getElementById(id); const center=[-26.9505464,150.1372831];
@@ -210,7 +210,7 @@ function setMapMode(mode){
   probeTimer=setTimeout(()=>{if(mapMode===checkedMode&&!liveLoaded){
    setMapMode('offline');
    message('Live map imagery unavailable. Using the offline course aerial.');
-  }},10000);
+  }},5000);
  }
 }
 function applyMapPreference(){
@@ -219,7 +219,7 @@ function applyMapPreference(){
 }
 for(const [name,layer] of [['queensland',qld],['satellite',sat],['street',street]]){
  layer.on('tileload',()=>{if(mapMode===name){liveLoaded=true;tileErrors=0;clearTimeout(probeTimer)}});
- layer.on('tileerror',()=>{if(mapMode===name&&!liveLoaded&&++tileErrors>=3){
+ layer.on('tileerror',()=>{if(mapMode===name&&++tileErrors>=3){
   setMapMode('offline');
   message('Live '+mapLabel(name)+' imagery unavailable. Using offline aerial.');
  }});
@@ -232,7 +232,7 @@ map.on('zoomend',()=>{if(mapPreference==='auto'&&navigator.onLine){
 }});
 window.addEventListener('offline',()=>setMapMode('offline'));
 window.addEventListener('online',()=>applyMapPreference());
-let hole=1,position=null,usingGps=false,watch=null,firstFix=true,target=null,marker=null,autoCandidate=null,autoCandidateCount=0,lastAuto=0,lastAccuracy=null;
+let hole=1,position=null,usingGps=false,firstFix=true,target=null,marker=null,autoCandidate=null,autoCandidateCount=0,lastAuto=0,lastAccuracy=null;
 const fixed=L.layerGroup().addTo(map), lines=L.layerGroup().addTo(map), circles=L.layerGroup().addTo(map);
 const icon=L.divIcon({className:'',html:'<div style="width:23px;height:23px;background:#ffa745;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 9px #111;"></div>',iconSize:[23,23],iconAnchor:[11,11]});
 function message(s){$('message').textContent=s}
@@ -252,20 +252,21 @@ function saveSmart(){if(!smartTracker)return;try{localStorage.setItem(SMART_STOR
 function renderSmart(){
  if(!smartTracker)return;
  const data=smartTracker.status(), playing=data.activeHole;
- const labels={await_tee:'Waiting for tee confirmation',toward_green:'Tee confirmed · heading to green',await_next_tee:'Green reached · heading to next tee',round_done:'Nine holes completed'};
+ const labels={await_tee:'Waiting for tee confirmation',toward_green:'Tee confirmed · heading to green',await_next_tee:'Green reached · heading to next tee',last_green:'At the final green'};
  $('smartPlayingHole').textContent='Hole '+playing+' of 9';
  $('smartPhase').textContent=labels[data.phase]||'Tracking';
  const row=$('smartHoleSteps');row.replaceChildren();
  for(let i=1;i<=9;i++){const b=document.createElement('span');b.textContent=String(i);b.className=data.completed.includes(i)?'done':i===playing?'current':'';row.appendChild(b)}
  const completed=data.completed.length;
- $('smartHoleStatus').textContent=data.phase==='round_done'? 'Round complete. Start a new nine to reset progression.'
+ $('smartHoleStatus').textContent=data.phase==='last_green'? 'Still playing Hole 9. Finish your round when you’re ready.'
    :(!usingGps?'Live GPS is off · use Next manually or enable GPS near the tee.'
    : !$('auto').checked?'Automatic progression is off in Shot Planner; use Next manually.'
-   : data.phase==='await_tee'?'Visit the selected hole tee to confirm you are playing it.'
+   : data.phase==='await_tee'?'Visit the selected tee to confirm you are playing it.'
    : data.phase==='toward_green'?'Tracking Hole '+playing+'. Another fairway will not switch your hole.'
    : 'Green visited. Head to Hole '+(playing+1)+' tee to advance.');
- $('smartHoleNext').textContent=data.phase==='round_done'?'Nine complete':playing===9?'Finish nine holes':'Finished this hole · Next';
- $('smartHoleNext').disabled=data.phase==='round_done';
+ $('smartHoleNext').textContent=data.phase==='last_green'?'At final green':playing===9?'Mark green reached':'Finished this hole · Next';
+ $('smartHoleNext').disabled=data.phase==='last_green'||Golf18.finished();
+ if(Golf18.finished()){$('smartPhase').textContent='Finished';$('smartHoleStatus').textContent='Round saved. Choose New round to start another nine.'}
  saveSmart();
 }
 function initializeSmart(){
@@ -278,67 +279,68 @@ function initializeSmart(){
    const next=smartTracker.nextManually();
    selectHole(next.activeHole,true);
    renderSmart();
-   message(before===9?'Nine holes finished.':'Confirmed Hole '+before+' complete; playing Hole '+next.activeHole+'.');
+   message(before===9?'Round still open. Finish in Scores.':'Confirmed Hole '+before+' complete; playing Hole '+next.activeHole+'.');
  });
- $('smartHoleRestart').addEventListener('click',()=>{
-   if(!confirm('Start a new nine? This resets hole progression but keeps your scorecard.'))return;
-   smartTracker.startNew(1);selectHole(1,true);renderSmart();message('New nine started on Hole 1.');
- });
+ $('smartHoleRestart').addEventListener('click',()=>$('ui163StartRound')?.click());
  $('auto').addEventListener('change',renderSmart);
  renderSmart();
 }
-function autoUpdate(){
+function autoUpdate(stamp){
+ if(window.Golf18?.finished())return;
  if(!smartTracker||!usingGps||!$('auto').checked||!position||lastAccuracy==null)return;
- const event=smartTracker.observe(position,lastAccuracy);
+ const event=smartTracker.observe(position,lastAccuracy,stamp);
  if(event.changed){
+  window.Golf18?.begin();
+  window.CGMV16Competition?.checkpoint(event,position,lastAccuracy);
   if(event.advanced){selectHole(event.to,true);message('GPS confirmed Hole '+event.from+' completed. Now playing Hole '+event.to+'.');}
-  else if(event.reason==='round_complete'){message('GPS confirmed green of Hole 9. Your nine holes are complete.');}
+  else if(event.reason==='final_green'){message('Hole 9 green reached. Your round stays open until you finish it.');}
   renderSmart();
  }
+ return event.pending;
 }
 function renderRings(){circles.clearLayers();if(!$('rings').checked)return;let p=COURSE.holes[hole].green;if(!p)return;[100,150,200].forEach((m,i)=>{L.circle(p,{radius:m,color:'#effaa0',weight:1,opacity:.7,fillOpacity:0,interactive:false,dashArray:'4 6'}).bindTooltip(m+' m').addTo(circles)})}
 function renderHole(){fixed.clearLayers();const h=COURSE.holes[hole];if(h.fairway?.length>=3)L.polygon(h.fairway,{color:'#b5f18a',weight:2,fillColor:'#75bb60',fillOpacity:.22,interactive:false}).addTo(fixed);dot(h.green,'#d6ee8d','Green');dot(h.tee,'#70beff','Tee');h.hazards.forEach((p,i)=>dot(p,'#ff8d91','Hazard '+(i+1),5));renderRings();renderMeasure()}
 function renderMeasure(){lines.clearLayers();const green=COURSE.holes[hole].green;if(position){L.circleMarker(position,{radius:7,color:'#fff',weight:2,fillColor:'#16d9fe',fillOpacity:1,interactive:false}).addTo(lines);L.polyline([position,green],{color:'#d6ee8d',weight:2,opacity:.68,interactive:false}).addTo(lines)}if(target){if(!marker){marker=L.marker(target,{draggable:true,autoPan:true,icon});marker.on('dragend',()=>{const ll=marker.getLatLng();target=[ll.lat,ll.lng];renderMeasure()})}marker.setLatLng(target).addTo(lines);if(position)L.polyline([position,target],{color:'#ffa745',weight:3,dashArray:'8 5',interactive:false}).addTo(lines);L.polyline([target,green],{color:'#ffa745',weight:2,opacity:.8,interactive:false}).addTo(lines)}$('toGreen').textContent=format(distance(position,green));$('toTarget').textContent=format(distance(position,target));$('toRemain').textContent=format(distance(target,green));updateRange()}
 function fitHole(){const h=COURSE.holes[hole],points=[h.green,h.tee,...h.fairway];map.fitBounds(L.latLngBounds(points),{padding:[24,24],maxZoom:18})}
 function selectHole(n,automatic=false){if(smartTracker&&!automatic){smartTracker.manualSelect(Number(n));}hole=Number(n);$('hole').value=String(n);target=null;marker=null;autoCandidate=null;autoCandidateCount=0;if(!usingGps)position=COURSE.holes[hole].tee;renderHole();fitHole();if(!automatic)message('Hole '+n+' selected. Tap map to plan a shot.');updateRange();if(smartTracker)renderSmart();document.dispatchEvent(new CustomEvent('cgm:holechange',{detail:{hole,confirmed:!!smartTracker}}))}
-function gpsStop(){if(watch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watch);watch=null;usingGps=false;$('gps').textContent='◎ Live GPS';$('gps').classList.add('primary');$('gpsQuality').textContent='GPS off';lastAccuracy=null;updateRange();renderSmart()}
-function gpsStart(){if(!navigator.geolocation||!window.isSecureContext){message('GPS requires a secure HTTPS site and browser location permission.');return}usingGps=true;firstFix=true;$('gps').textContent='Stop GPS';$('gps').classList.remove('primary');$('gpsQuality').textContent='Acquiring GPS…';message('Waiting for location permission and GPS fix…');watch=navigator.geolocation.watchPosition(p=>{position=[p.coords.latitude,p.coords.longitude];lastAccuracy=p.coords.accuracy;let a=Math.round(lastAccuracy);$('gpsQuality').textContent='GPS ±'+a+' m · '+(a<=10?'good':a<=30?'moderate':'low accuracy');if(firstFix){map.setView(position,18);firstFix=false}autoUpdate();renderMeasure()},err=>{gpsStop();message('GPS error: '+err.message+'. Check site location permissions.')},{enableHighAccuracy:true,maximumAge:1500,timeout:20000})}
+const locationWatch=window.GolfGPS=createGolfGPS({
+  lost:()=>{lastAccuracy=null;position=null;renderMeasure()},
+  label:t=>$('gpsQuality').textContent=t==='GPS off'&&Golf18.active()?'GPS off · round open':t,
+  change:(on,error)=>{
+    usingGps=on;lastAccuracy=null;firstFix=on;
+    $('gps').textContent=on?'Stop GPS':'◎ Live GPS';$('gps').classList.toggle('primary',!on);
+    if(!on){position=COURSE.holes[hole].tee;renderMeasure()}
+    renderSmart();document.dispatchEvent(new CustomEvent('cgm:gps-state',{detail:{on,error}}));
+  },
+  fix:(pt,accuracy,stamp)=>{
+    position=pt;lastAccuracy=accuracy;
+    if(firstFix&&accuracy<=40){map.setView(position,18);firstFix=false}
+    const pending=autoUpdate(stamp);renderMeasure();return pending;
+  }
+});
+function gpsStop(){locationWatch.stop()}
+function gpsStart(){locationWatch.start()}
 for(let i=1;i<=9;i++)$('hole').add(new Option('Hole '+i+' · Par '+[4,4,4,4,3,4,5,4,4][i-1],String(i)));
-$('hole').onchange=()=>selectHole($('hole').value);$('gps').onclick=()=>usingGps?gpsStop():gpsStart();$('fit').onclick=fitHole;
+$('hole').onchange=()=>selectHole($('hole').value);$('gps').onclick=()=>{if(usingGps)return gpsStop();window.CGMV16Competition?.offer();gpsStart()};$('fit').onclick=fitHole;
 $('tee').onclick=()=>{if(usingGps)gpsStop();position=COURSE.holes[hole].tee;renderMeasure();message('Using Hole '+hole+' tee as the measuring position.')};
 $('clear').onclick=()=>{target=null;marker=null;renderMeasure();message('Marker removed. Tap map to add a new target.')};
 $('basemap').onchange=()=>{mapPreference=$('basemap').value;applyMapPreference();message('Map layer: '+(mapPreference==='auto'?'Auto (Esri through zoom 18; Queensland at zoom 19+)':mapLabel(mapMode))+'.')};
 $('rings').onchange=renderRings;map.on('click',e=>{target=[e.latlng.lat,e.latlng.lng];renderMeasure();message('Target placed. Drag orange marker to adjust.')});
 const HOLE_PARS=[4,4,4,4,3,4,5,4,4]; const COURSE_PAR=HOLE_PARS.reduce((a,b)=>a+b,0);
 const STORE='condamine_golf_gps_v6_score';let scores=Array(9).fill(null);try{const v=JSON.parse(localStorage.getItem(STORE));if(Array.isArray(v)&&v.length===9)scores=v.map(s=>Number.isInteger(s)&&s>=1&&s<=30?s:null)}catch(e){}
-function saveScores(){try{localStorage.setItem(STORE,JSON.stringify(scores))}catch(e){message('Scorecard storage unavailable. Export your scores before closing.') }}
-function drawScores(){const box=$('scoregrid');box.innerHTML='';for(let n=1;n<=9;n++){const wrap=document.createElement('div');wrap.className='scorehole';const label=document.createElement('label');label.textContent='Hole '+n+' · Par '+HOLE_PARS[n-1];label.htmlFor='score'+n;const input=document.createElement('input');input.className='scoreinput';input.type='number';input.min=1;input.max=30;input.inputMode='numeric';input.id='score'+n;input.setAttribute('aria-label','Strokes for hole '+n);input.value=scores[n-1]??'';const commit=(strict=false)=>{const v=input.value.trim(),number=Number(v);if(v!==''&&(!Number.isInteger(number)||number<1||number>30)){if(strict){input.value=scores[n-1]??'';message('Enter 1–30 strokes, or leave a hole blank.')}return}scores[n-1]=v===''?null:number;saveScores();updateTotal();document.dispatchEvent(new CustomEvent('cgm:scorecard-saved',{detail:{hole:n,strokes:scores[n-1]}}));};input.addEventListener('input',()=>commit(false));input.addEventListener('change',()=>commit(true));wrap.append(label,input);box.append(wrap)}updateTotal()}
+function saveScores(){try{localStorage.setItem(STORE,JSON.stringify(scores));return true}catch(e){message('Scorecard storage unavailable. Export your scores before closing.');return false }}
+function drawScores(){const box=$('scoregrid');box.innerHTML='';for(let n=1;n<=9;n++){const wrap=document.createElement('div');wrap.className='scorehole';const label=document.createElement('label');label.textContent='Hole '+n+' · Par '+HOLE_PARS[n-1];label.htmlFor='score'+n;const input=document.createElement('input');input.className='scoreinput';input.type='number';input.min=1;input.max=30;input.inputMode='numeric';input.id='score'+n;input.setAttribute('aria-label','Strokes for hole '+n);input.value=scores[n-1]??'';const commit=(strict=false)=>{const v=input.value.trim(),number=Number(v);if(v!==''&&(!Number.isInteger(number)||number<1||number>30)){if(strict){input.value=scores[n-1]??'';message('Enter 1–30 strokes, or leave a hole blank.')}return}scores[n-1]=v===''?null:number;const saved=saveScores();updateTotal();if(!saved){document.dispatchEvent(new CustomEvent('cgm:storage-error'));return;}document.dispatchEvent(new CustomEvent('cgm:scorecard-saved',{detail:{hole:n,strokes:scores[n-1]}}));};input.addEventListener('input',()=>commit(false));input.addEventListener('change',()=>commit(true));wrap.append(label,input);box.append(wrap)}updateTotal()}
 function updateTotal(){const played=scores.filter(v=>v!==null);const strokes=played.reduce((a,b)=>a+b,0);const parPlayed=scores.reduce((sum,v,i)=>sum+(v===null?0:HOLE_PARS[i]),0);const diff=strokes-parPlayed;const rel=played.length?(diff===0?'Even par':diff>0?'+'+diff+' over par':Math.abs(diff)+' under par'):'No scores yet';$('total').textContent='Total: '+strokes+' strokes · '+played.length+'/9 holes · '+rel+' (Par '+COURSE_PAR+')'}
-$('newRound').onclick=()=>{if(confirm('Clear your current scorecard? Export it first if you want to keep a copy.')){scores=Array(9).fill(null);saveScores();drawScores();message('New round started.')}};
 $('export').onclick=()=>{const content='Hole,Par,Strokes,To Par\n'+scores.map((s,i)=>`${i+1},${HOLE_PARS[i]},${s??''},${s==null?'':s-HOLE_PARS[i]}`).join('\n')+'\n';const blob=new Blob([content],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='condamine-golf-scores-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
 
 async function loadSharedCourse(){
  const storageKey='cgm-course-shared-v12';
  const valid=d=>d&&d.holes&&Array.from({length:9},(_,i)=>d.holes[String(i+1)]).every(h=>h&&Array.isArray(h.green)&&Array.isArray(h.tee)&&Array.isArray(h.fairway)&&Array.isArray(h.hazards));
- const apply=d=>{if(!valid(d))return;COURSE=d;try{renderHole();fitHole()}catch(err){console.warn('Course map refreshed:',err)} };
+ const apply=d=>{if(!valid(d))return;COURSE=d;if(!usingGps)position=COURSE.holes[hole].tee;try{renderHole();if(!usingGps)fitHole()}catch(err){console.warn('Course map refreshed:',err)} };
  try{const backup=JSON.parse(localStorage.getItem(storageKey)||'null');if(backup)apply(backup)}catch(_){}
  try{const resp=await fetch('https://ezyeexvpuuzmnjpoxqay.supabase.co/rest/v1/golf_course_layout?id=eq.1&select=layout,revision',{headers:{apikey:'sb_publishable_mRNgVa5HNIjs3-7ejM441Q_udpjxvTH'},cache:'no-store'});if(!resp.ok)throw Error('Course service HTTP '+resp.status);const rows=await resp.json();if(rows[0]?.layout&&valid(rows[0].layout)){apply(rows[0].layout);localStorage.setItem(storageKey,JSON.stringify(rows[0].layout));console.info('Shared course layout revision',rows[0].revision)}}catch(e){console.info('Using embedded/offline course',e.message)}
 }
 position=COURSE.holes[1].tee;renderHole();fitHole();drawScores();initializeSmart();loadSharedCourse();
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js').then(async reg=>{
-    const status=$('offlineStatus');status.textContent='Preparing offline resources…';
-    const check=async()=>{try{const c=await caches.open('condamine-v8-core');
-       const names=['./','./boot.js','./app.js','./offline-course.jpg','./manifest.webmanifest','./apple-touch-icon.png'];
-       const found=await Promise.all(names.map(n=>c.match(new URL(n,location.href))));
-       const external=await caches.open('condamine-v8-vendors');
-       const base=['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/','https://unpkg.com/leaflet@1.9.4/dist/'];
-       const sets=await Promise.all(base.map(async b=>Promise.all(['leaflet.css','leaflet.js'].map(n=>external.match(b+n)))));
-       status.textContent=found.every(Boolean)&&sets.some(set=>set.every(Boolean))?'✓ Offline resources ready':'Offline setup pending — stay online';
-    }catch(e){status.textContent='Offline resources unavailable'}};
-    navigator.serviceWorker.ready.then(()=>{check();setTimeout(check,4000)});
-  }).catch(()=>{$('offlineStatus').textContent='Offline installation unavailable'});
-}else{$('offlineStatus').textContent='Offline mode needs HTTPS'}
 window.addEventListener('resize',()=>map.invalidateSize());
 
 
@@ -364,31 +366,29 @@ $('rangeToggle').addEventListener('click',()=>{
 const BOARD_KEY='condamine_v8_competition';
 let board={event:'',entries:[]};
 try{const stored=JSON.parse(localStorage.getItem(BOARD_KEY));if(stored&&Array.isArray(stored.entries))board={event:String(stored.event||'').slice(0,70),entries:stored.entries.filter(e=>e&&typeof e.name==='string'&&Array.isArray(e.strokes)).slice(0,250)}}catch(e){}
-$('eventName').value=board.event;
 function safeScoreArray(data){return Array.isArray(data)&&data.length===9&&data.every(x=>x===null||(Number.isInteger(x)&&x>=1&&x<=30))}
-function saveBoard(){try{localStorage.setItem(BOARD_KEY,JSON.stringify(board))}catch(e){$('boardStatus').textContent='Storage full. Export competition results now.'}}
+function saveBoard(){try{localStorage.setItem(BOARD_KEY,JSON.stringify(board));return true}catch(e){$('boardStatus').textContent='Storage full. Export your scores now.';return false}}
 function getEntries(){return board.entries.filter(e=>safeScoreArray(e.strokes)).map(e=>({...e,total:e.strokes.every(x=>x!==null)?e.strokes.reduce((t,v)=>t+v,0):null,holes:e.strokes.filter(x=>x!==null).length})).sort((a,b)=>(a.total===null)-(b.total===null)||(a.total??1e8)-(b.total??1e8)||a.name.localeCompare(b.name))}
-function renderBoard(){const tb=$('leaderBody');tb.replaceChildren();const entries=getEntries();if(!entries.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='No results yet. Enter a player name and add a scorecard.';tr.append(td);tb.append(tr)}
-entries.forEach((e,i)=>{const tr=document.createElement('tr');for(const value of [String(i+1),e.name,String(e.holes)+'/9',e.total===null?'Incomplete':String(e.total)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}const td=document.createElement('td');const btn=document.createElement('button');btn.textContent='Remove';btn.setAttribute('aria-label','Remove '+e.name);btn.addEventListener('click',()=>{if(confirm('Remove score for '+e.name+'?')){board.entries=board.entries.filter(v=>v.id!==e.id);saveBoard();renderBoard()}});td.append(btn);tr.append(td);tb.append(tr)});
- $('boardStatus').textContent=entries.length+' player(s) · strokes only · '+(board.event||'Unnamed competition')+'. Not synchronised between devices.';
+function renderBoard(){const tb=$('leaderBody');tb.replaceChildren();const entries=getEntries();if(!entries.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Save a round to see it here.';tr.append(td);tb.append(tr)}
+entries.forEach((e,i)=>{const tr=document.createElement('tr');for(const value of [String(i+1),e.name+(e.date?' · '+new Date(e.date).toLocaleDateString('en-AU'):''),String(e.holes)+'/9',e.total===null?'Incomplete':String(e.total)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}const td=document.createElement('td');if(e.end){const view=document.createElement('button');view.textContent='Summary';view.onclick=()=>Golf18.summary(e);td.append(view)}const btn=document.createElement('button');btn.textContent='Remove';btn.setAttribute('aria-label','Remove '+e.name);btn.addEventListener('click',()=>{if(confirm('Remove score for '+e.name+'?')){board.entries=board.entries.filter(v=>v.id!==e.id);saveBoard();renderBoard()}});td.append(btn);tr.append(td);tb.append(tr)});
+ $('boardStatus').textContent=entries.length+' saved rounds on this device.';
 }
-$('eventName').addEventListener('change',()=>{board.event=$('eventName').value.trim().slice(0,70);saveBoard();renderBoard()});
-$('submitScore').addEventListener('click',()=>{const name=$('playerName').value.trim();if(!name){$('boardStatus').textContent='Enter player name first.';return}if(!safeScoreArray(scores)||scores.some(v=>v===null)){ $('boardStatus').textContent='Complete all 9 scorecard holes before submitting.';return}board.event=$('eventName').value.trim().slice(0,70);const rec={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.slice(0,50),strokes:[...scores]};board.entries.push(rec);saveBoard();renderBoard();$('playerName').value='';message('Result saved to this device only. Export the competition to share it.')});
 function downloadData(filename,content,mime){const b=new Blob([content],{type:mime}),u=URL.createObjectURL(b),el=document.createElement('a');el.href=u;el.download=filename;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 $('exportBoard').addEventListener('click',()=>downloadData('condamine-competition-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({schema:'condamine-v8-leaderboard',event:board.event,entries:board.entries},null,2),'application/json'));
 $('importBoard').addEventListener('click',()=>$('boardFile').click());
-$('boardFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>1500000)throw new Error('File too large');const incoming=JSON.parse(await file.text());if(incoming.schema!=='condamine-v8-leaderboard'||!Array.isArray(incoming.entries))throw new Error('Not a Version 9 competition file');const good=incoming.entries.filter(x=>x&&typeof x.name==='string'&&x.name.length>0&&x.name.length<=50&&safeScoreArray(x.strokes)).slice(0,250);if(!good.length)throw new Error('No valid player scores found');if(board.event&&incoming.event&&board.event!==incoming.event&&!confirm('These files have different competition names. Merge anyway?'))return;const existing=new Set(board.entries.map(e=>e.id));let added=0;for(const e of good){if(typeof e.id!=='string'||e.id.length>100)continue;if(!existing.has(e.id)){board.entries.push({id:e.id,name:e.name,strokes:e.strokes});existing.add(e.id);added++}}if(!board.event)board.event=String(incoming.event||'').slice(0,70);$('eventName').value=board.event;saveBoard();renderBoard();$('boardStatus').textContent='Imported '+added+' new results. Review for duplicate players.'}catch(err){$('boardStatus').textContent='Import failed: '+err.message}finally{e.target.value=''}});
-$('resetBoard').addEventListener('click',()=>{if(confirm('Delete the local competition leaderboard? Export first to back it up.')){board={event:'',entries:[]};$('eventName').value='';saveBoard();renderBoard()}});
+$('boardFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>1500000)throw new Error('File too large');const incoming=JSON.parse(await file.text());if(incoming.schema!=='condamine-v8-leaderboard'||!Array.isArray(incoming.entries))throw new Error('Not a Version 9 competition file');const good=incoming.entries.filter(x=>x&&typeof x.name==='string'&&x.name.length>0&&x.name.length<=50&&safeScoreArray(x.strokes)).slice(0,250);if(!good.length)throw new Error('No valid player scores found');if(board.event&&incoming.event&&board.event!==incoming.event&&!confirm('These files have different competition names. Merge anyway?'))return;const existing=new Set(board.entries.map(e=>e.id));let added=0;for(const e of good){if(typeof e.id!=='string'||e.id.length>100)continue;if(!existing.has(e.id)){board.entries.push({id:e.id,name:e.name,strokes:e.strokes});existing.add(e.id);added++}}if(!board.event)board.event=String(incoming.event||'').slice(0,70);saveBoard();renderBoard();$('boardStatus').textContent='Imported '+added+' new results. Review for duplicate players.'}catch(err){$('boardStatus').textContent='Import failed: '+err.message}finally{e.target.value=''}});
+$('resetBoard').addEventListener('click',()=>{if(confirm('Delete all Past Rounds from this device? Export first to back it up.')){board={event:'',entries:[]};saveBoard();renderBoard()}});
 // V16.3: explicit current-round commands share the SAME local scorecard/archives as the legacy app.
 const ACTIVE_ROUND_KEY='cgm-condamine-active-round-v163';
 let activeRoundId='';
 try{activeRoundId=String(localStorage.getItem(ACTIVE_ROUND_KEY)||'')}catch(_){}
-if(!activeRoundId){activeRoundId=(crypto.randomUUID?.()||String(Date.now()));try{localStorage.setItem(ACTIVE_ROUND_KEY,activeRoundId)}catch(_){}}
+if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(activeRoundId)){activeRoundId=crypto.randomUUID?.()||String(Date.now());try{localStorage.setItem(ACTIVE_ROUND_KEY,activeRoundId)}catch(_){}}
 window.CGMCondamineRound={
  getScores:()=>[...scores],
  getId:()=>activeRoundId,
+ gpsOn:()=>usingGps, startGPS:()=>{if(!usingGps)gpsStart()},
  reset:()=>{
-  scores=Array(9).fill(null);saveScores();drawScores();
+  const previousCard=scores;scores=Array(9).fill(null);if(!saveScores()){scores=previousCard;throw Error('Free up space before starting another round.')}drawScores();
   activeRoundId=(crypto.randomUUID?.()||String(Date.now()));
   try{localStorage.setItem(ACTIVE_ROUND_KEY,activeRoundId)}catch(_){}
   if(smartTracker){smartTracker.startNew(1);selectHole(1,true);renderSmart()}
@@ -397,20 +397,22 @@ window.CGMCondamineRound={
   document.dispatchEvent(new CustomEvent('cgm:scorecard-change'));
   message('New nine started. Scores and Smart Hole Progression reset.');
  },
- saveLocal:(name)=>{
+ history:()=>getEntries(), progress:()=>smartTracker.status(),
+ saveLocal:(name,meta=null)=>{
   const label=String(name||'').trim().slice(0,50);
   if(label.length<2)throw new Error('Enter your name before saving this round.');
-  if(scores.some(x=>x===null)||!safeScoreArray(scores))throw new Error('Enter a valid score for all nine holes first. Your current strokes are already saved on this phone.');
+  if((!meta&&scores.some(x=>x===null))||!safeScoreArray(scores))throw new Error('Enter a valid score for all nine holes first. Your current strokes are already saved on this phone.');
   const existing=board.entries.find(e=>e.id===activeRoundId);
-  const record={id:activeRoundId,name:label,strokes:[...scores]};
+  const record={id:activeRoundId,name:label,strokes:[...scores],date:existing?.date||new Date().toISOString(),...(meta||{})};
   if(existing)Object.assign(existing,record);
   else {board.entries.push(record);if(board.entries.length>250)board.entries.shift();}
-  saveBoard();renderBoard();
-  $('playerName').value=label;
+  if(!saveBoard())throw Error('Unable to save this round on your phone. Export scores or free up space.');
+  renderBoard();
   try{localStorage.setItem('cgm-v163-last-name',label)}catch(_){}
   return {updated:!!existing,strokes:scores.reduce((a,b)=>a+b,0),id:activeRoundId};
  }
 };
+document.dispatchEvent(new CustomEvent('cgm:round-ready'));
 renderBoard();updateRange();
 
 </script>
@@ -428,7 +430,7 @@ renderBoard();updateRange();
   const GPS_MAX_ACCURACY=30;
   const TEE_RADIUS=30, GREEN_RADIUS=32, NEXT_TEE_RADIUS=27;
   const MIN_SPACED_READINGS_MS=2500;
-  const SESSION_MAX_MS=8*60*60*1000;
+  
   function metres(a,b){
     if(!a||!b)return Infinity;
     const k=Math.PI/180, x=(b[0]-a[0])*k,y=(b[1]-a[1])*k;
@@ -442,11 +444,12 @@ renderBoard();updateRange();
   function restore(value,now=Date.now()){
     try{
       const v=typeof value==='string'?JSON.parse(value):value;
+      if(v?.phase==='round_done')v.phase='last_green';
       if(!v||v.version!==VERSION||!Number.isInteger(v.startedAt)||
-        v.startedAt>now+60000||now-v.startedAt>SESSION_MAX_MS||
+        
         !Number.isInteger(v.activeHole)||v.activeHole<1||v.activeHole>9||
         !Array.isArray(v.completed)||!v.completed.every(n=>Number.isInteger(n)&&n>=1&&n<=9)||
-        !['await_tee','toward_green','await_next_tee','round_done'].includes(v.phase))return fresh(1,now);
+        !['await_tee','toward_green','await_next_tee','last_green'].includes(v.phase))return fresh(1,now);
       return {...fresh(v.activeHole,v.startedAt),...v,completed:[...new Set(v.completed)],updatedAt:now};
     }catch(_){return fresh(1,now);}
   }
@@ -457,7 +460,7 @@ renderBoard();updateRange();
     function clearCounters(){nearTee=null;nearGreen=null;nearNext=null;progressedAway=false;}
     function markNear(which,now){
       let item=which==='tee'?nearTee:which==='green'?nearGreen:nearNext;
-      if(!item){item={count:1,first:now,last:now};}
+      if(!item||now-item.last>20000){item={count:1,first:now,last:now};}
       else if(now-item.last>=MIN_SPACED_READINGS_MS){item.count++;item.last=now;}
       if(which==='tee')nearTee=item;
       else if(which==='green')nearGreen=item;
@@ -467,7 +470,7 @@ renderBoard();updateRange();
     function resetNear(which){if(which==='tee')nearTee=null;else if(which==='green')nearGreen=null;else nearNext=null;}
     function observe(point,accuracy,now=Date.now()){
       if(!Array.isArray(point)||!point.every(Number.isFinite)||!Number.isFinite(accuracy)||accuracy>GPS_MAX_ACCURACY||accuracy<0){return {changed:false,reason:'low_accuracy',state:status()};}
-      if(state.phase==='round_done')return {changed:false,reason:'round_done',state:status()};
+      if(state.phase==='last_green')return {changed:false,reason:'last_green',state:status()};
       const h=holeData(state.activeHole);
       if(!h?.tee||!h?.green)return {changed:false,reason:'missing_layout',state:status()};
       const teeDistance=metres(point,h.tee),greenDistance=metres(point,h.green);
@@ -479,20 +482,20 @@ renderBoard();updateRange();
             clearCounters();return {changed:true,reason:'tee_confirmed',state:status()};
           }
         }else resetNear('tee');
-        return {changed:false,reason:'await_tee',state:status()};
+        return {changed:false,reason:'await_tee',pending:!!nearTee,state:status()};
       }
       if(state.phase==='toward_green'){
         // It must have moved away from the starting tee and substantially toward the green.
         if(teeDistance>=Math.min(55,holeLength*.25) && greenDistance<holeLength-20)progressedAway=true;
         if(progressedAway && greenDistance<=GREEN_RADIUS){
           if(markNear('green',now)){
-            state.greenSeen=true;state.phase=state.activeHole===9?'round_done':'await_next_tee';
+            state.greenSeen=true;state.phase=state.activeHole===9?'last_green':'await_next_tee';
             if(state.activeHole===9&&!state.completed.includes(9))state.completed.push(9);
             state.updatedAt=now;clearCounters();
-            return {changed:true,reason:state.activeHole===9?'round_complete':'green_confirmed',state:status()};
+            return {changed:true,reason:state.activeHole===9?'final_green':'green_confirmed',state:status()};
           }
         }else resetNear('green');
-        return {changed:false,reason:'toward_green',state:status()};
+        return {changed:false,reason:'toward_green',pending:!!nearGreen,state:status()};
       }
       if(state.phase==='await_next_tee'){
         const next=state.activeHole+1,nh=holeData(next);
@@ -512,7 +515,7 @@ renderBoard();updateRange();
         }else resetNear('next');
         return {changed:false,reason:'await_next_tee',state:status()};
       }
-      return {changed:false,reason:'waiting',state:status()};
+      return {changed:false,reason:'waiting',pending:!!nearNext,state:status()};
     }
     function manualSelect(n,now=Date.now()){
       n=Number(n);
@@ -528,7 +531,7 @@ renderBoard();updateRange();
     function nextManually(now=Date.now()){
       const previous=state.activeHole;
       if(!state.completed.includes(previous))state.completed.push(previous);
-      if(previous===9){state.phase='round_done';state.greenSeen=true;}
+      if(previous===9){state.phase='last_green';state.greenSeen=true;}
       else {state.activeHole=previous+1;state.phase='await_tee';state.teeSeen=false;state.greenSeen=false;}
       state.updatedAt=now;clearCounters();return status();
     }
@@ -545,15 +548,15 @@ renderBoard();updateRange();
  const sources=[
    {css:'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',js:'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'},
    {css:'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',js:'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'},
-   {css:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',js:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'}
+   {css:'vendor/leaflet.css',js:'vendor/leaflet.js'}
  ];
  function injectStyle(url){const l=document.createElement('link');l.rel='stylesheet';l.href=url;document.head.appendChild(l)}
  function loadScript(url){return new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error('Unable to load '+url));document.head.appendChild(s);
  })}
  async function boot(){
-   const status=document.getElementById('fatal');let ok=false;
-   for(const source of sources){
+   const status=document.getElementById('fatal');let ok=!!window.L?.map;
+   for(const source of sources){if(ok)break;
      try{injectStyle(source.css);await loadScript(source.js);if(window.L?.map){ok=true;break}}catch(e){console.warn(e.message)}
    }
    if(!ok){
@@ -565,29 +568,29 @@ renderBoard();updateRange();
  boot();
 })();
 
-</script><details id="liveComp" class="card section-fold"><summary>🏆 Live competition & leaderboard</summary><div class="fold-body">
-<h2 style="margin:0 0 8px">🏆 Live competition · Version 11</h2>
-<p style="opacity:.8;font-size:13px">Join with your name and organiser's competition code. Online scores sync between phones. No password needed.</p>
-<div id="liveStatus" role="status" style="font-size:13px;margin:10px 0;color:#b9eacb">Not connected to a competition</div>
-<div id="liveJoin" style="display:flex;gap:8px;flex-wrap:wrap">
-<input id="liveName" autocomplete="name" maxlength="50" placeholder="Player name" style="padding:10px;min-width:120px;flex:1">
-<input id="liveCode" maxlength="32" placeholder="Competition access code" style="padding:10px;min-width:150px;flex:1">
-<button id="liveJoinBtn" type="button">Join competition</button>
-</div>
+</script><details id="liveComp" class="panel section-fold"><summary>Competition</summary><div class="fold-body">
+<section class="club-check" data-event-card aria-label="Current competition">
+ <span class="event-kicker">CONDAMINE · COMPETITION</span>
+ <strong>Club competition</strong>
+ <span data-check role="status">Checking availability…</span>
+ <button type="button" data-enable hidden>Use competition GPS</button>
+ <small data-gps-note hidden>The club checks GPS at the tee, green and next tee. It saves the hole and times, without a location trail.</small>
+</section>
+<div class="club-actions"><button id="liveGoScores" type="button">Open Scores</button><button id="liveRefresh" type="button">Refresh</button></div>
+<p id="liveStatus" role="status"></p>
 <div id="liveMain" hidden>
- <h3 id="liveTitle" style="margin:12px 0"></h3>
- <p style="font-size:12px;opacity:.8">Enter scores once in the Digital Scorecard. Use its Upload to Competition button to submit the same scores to this leaderboard.</p>
- <div id="liveHoles" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>
- <button id="liveSaveBtn" type="button" style="margin-top:10px">Upload from Digital Scorecard</button>
- <button id="liveLeaveBtn" type="button" style="margin:10px 0 0">Switch competition</button>
- <p id="livePending" style="font-size:12px;color:#ffdf9e"></p>
- <h3>Shared leaderboard</h3>
- <div id="liveConnection" style="font-size:12px;color:#aed8b8">○ Checking live updates</div><div id="liveBoard" aria-live="polite">Loading…</div>
- <p style="font-size:12px;opacity:.7">Ranked by completed nine-hole stroke totals. In-progress players shown separately. If offline, results may be outdated and edits will queue on this device.</p>
+  <h3>Leaderboard</h3>
+  <p id="liveEmpty">No cards submitted yet.</p>
+  <table id="liveTable" class="lbtable" hidden><thead><tr><th>#</th><th>Player</th><th>Holes</th><th>Strokes</th></tr></thead><tbody id="liveBoard"></tbody></table>
+  <small>Lowest nine-hole total wins. Older private entries keep their names hidden.</small>
 </div>
-</div></details>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer src="live-competition-v16.js?v=16"></script><script id="round-sharing-v154-inline">
+<p id="liveConnection" class="note" role="status"></p>
+<details class="club-help"><summary>How to qualify</summary>
+<p>Use competition GPS at a Condamine tee. Keep the app open with reception and Smart Hole Progression on. One automatic advance from tee to green to the following tee qualifies this round for 24 hours. On Hole 9, the tee and final green count.</p>
+<p>Manual changes and away courses do not qualify. Enter all nine scores and a display name in Scores. Uploading puts your name and total on the open leaderboard. You can save a personal round without GPS.</p>
+</details></div></details>
+<script defer src="vendor/supabase.js"></script>
+<script defer src="live-competition-v16.js?v=18"></script><script id="round-sharing-v154-inline">
 /* Condamine Golf GPS V15.4 — opt-in, read-only live round progress links.
    No precise GPS coordinates or scorecard details are uploaded. */
 (() => {
@@ -617,7 +620,7 @@ renderBoard();updateRange();
     $('roundShareHole').textContent='Hole '+selectedHole()+' of 9';
     if(enabled){$('roundEta').textContent=clock(eta(r));$('roundShareLink').textContent=shareUrl();$('roundShareLink').href=shareUrl();$('roundShareLink').hidden=false;}
     else {$('roundEta').textContent=clock(new Date(Date.now()+(10-selectedHole())*(getMinutes()/9)*60000).toISOString());$('roundShareLink').hidden=true;}
-    if(!enabled && !state.networkError)say('Not sharing. Start a round to create a private link.');
+    if(!enabled && !state.networkError)say(Golf18.finished()?'Round finished. Start a new round to share again.':'Not sharing. Create a link to share this round.');
   }
   async function client(){
     if(!window.supabase?.createClient){
@@ -627,10 +630,11 @@ renderBoard();updateRange();
       }
     }
     if(!window.supabase?.createClient)throw new Error('Live sharing library could not load. Connect to the internet and refresh.');
-    if(!state.client)state.client=window.supabase.createClient(ENDPOINT,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    if(!state.client)state.client=window.CGMClubClient ||= window.supabase.createClient(ENDPOINT,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
     return state.client;
   }
   async function signedInClient(){
+    if(window.CGMV16Competition?.session && window.supabase)return window.CGMV16Competition.session();
     const c=await client();let {data:{session},error}=await c.auth.getSession();
     if(error)throw error;
     if(!session){const r=await c.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session;}
@@ -639,21 +643,24 @@ renderBoard();updateRange();
   }
   function id(){return crypto.randomUUID();}
   async function start(){
+    if(Golf18.finished()){say('Start a new round before sharing.');return false}
+    Golf18.begin();
     if(state.record&&!state.record.finished){show();say('Existing private link is active. Share it or stop sharing before starting another.');return true;}
     if(state.busy)return false;
     if(!navigator.onLine){say('Connect to the internet to start live sharing.');return false;}
+    const sharingRound=Golf18.roundID();
     state.busy=true;$('roundStart').disabled=true;say('Creating private progress link…');
     try{
-      const {c,uid}=await signedInClient();const now=new Date();
+      const {c,uid}=await signedInClient();if(sharingRound!==Golf18.roundID()||Golf18.finished())return false;const now=new Date();
       const r={id:id(),startedAt:now.toISOString(),enteredAt:now.toISOString(),lastHole:selectedHole(),minutes:getMinutes(),expiresAt:new Date(now.getTime()+6*3600000).toISOString(),finished:false};
       const {error}=await c.from('golf_round_shares').insert({share_id:r.id,owner_id:uid,started_at:r.startedAt,current_hole:r.lastHole,planned_minutes:r.minutes,eta_at:eta(r),updated_at:now.toISOString(),expires_at:r.expiresAt,is_active:true});
       if(error)throw error;
-      state.record=r;state.prevHole=r.lastHole;state.lastSync=Date.now();state.networkError=false;save();show();
+      state.record=r;if(sharingRound!==Golf18.roundID()){endLink(false);return false;}if(Golf18.finished()){endLink();return false;}state.prevHole=r.lastHole;state.lastSync=Date.now();state.networkError=false;save();show();
       say('✓ Private link ready. Share it by text; updates while the app is open and online.');
       document.dispatchEvent(new CustomEvent('cgm:sharing-change',{detail:{active:true,url:shareUrl()}}));
       return true;
     }catch(e){state.networkError=true;say('Could not start sharing: '+(e.message||e));return false;}
-    finally{state.busy=false;$('roundStart').disabled=false;}
+    finally{state.busy=false;$('roundStart').disabled=Golf18.finished();}
   }
   function syncHole(){
     if(!state.record)return false;const hole=selectedHole();
@@ -663,7 +670,7 @@ renderBoard();updateRange();
     const r=state.record;if(!r||r.finished||state.busy)return;
     const changed=syncHole();show();
     if(!navigator.onLine){say('Offline: round progress is saved on this phone. The shared link will show the last online update.');return;}
-    if(Date.now()>=Date.parse(r.expiresAt)){state.record=null;save();state.networkError=true;show();say('The private link has expired after 6 hours. Start another round to share again.');return;}
+    if(Date.now()>=Date.parse(r.expiresAt)){state.record=null;save();state.networkError=true;show();document.dispatchEvent(new CustomEvent('cgm:sharing-change',{detail:{active:false}}));say('Your private link expired. The round is still open. Create another link to keep sharing.');return;}
     if(!force&&!changed&&Date.now()-state.lastSync<90000)return;
     state.busy=true;
     try{
@@ -676,21 +683,42 @@ renderBoard();updateRange();
     }catch(e){state.networkError=true;say('Progress saved on phone; link may be outdated: '+(e.message||e));}
     finally{state.busy=false;}
   }
-  async function finish(){
-    if(!state.record||state.busy)return;if(!navigator.onLine){say('Connect to the internet to mark the round finished on the shared link.');return;}
-    state.busy=true;
+  // A personal round can finish without reception. Keep the final update
+  // separate from the active link, so a new nine never leaks into the old one.
+  const OUTBOX='cgm-share-outbox-v18';let flushing=false;
+  function pending(){try{return JSON.parse(localStorage.getItem(OUTBOX)||'[]')}catch{return []}}
+  async function flush(){
+    if(flushing||!navigator.onLine||!pending().length)return;
+    flushing=true;
     try{
-      const {c}=await signedInClient();const now=new Date().toISOString();
-      const {error}=await c.from('golf_round_shares').update({ended_at:now,current_hole:selectedHole(),updated_at:now}).eq('share_id',state.record.id).select('share_id').single();
-      if(error)throw error;
-      state.record.finished=true;save();state.record=null;save();state.networkError=true;show();say('✓ Round marked finished. The link will show that you have finished until it expires.');
-    }catch(e){say('Could not finish sharing: '+(e.message||e));}
-    finally{state.busy=false;}
+      for(const item of pending()){
+        if(Date.parse(item.expires)>Date.now()){
+          const {c}=await signedInClient();
+          const {error}=await c.from('golf_round_shares').update(item.values).eq('share_id',item.id).select('share_id').single();
+          if(error)continue;
+        }
+        localStorage.setItem(OUTBOX,JSON.stringify(pending().filter(x=>x.id!==item.id)));
+      }
+      if(!state.record&&!pending().length)say('Previous share updated.');
+    }catch{}finally{flushing=false;}
   }
+  function endLink(finished=true){
+    if(!state.record)return true;
+    const now=new Date().toISOString();
+    const item={id:state.record.id,expires:state.record.expiresAt,values:finished?
+      {ended_at:now,current_hole:selectedHole(),updated_at:now}:{is_active:false,updated_at:now}};
+    try{localStorage.setItem(OUTBOX,JSON.stringify([...pending(),item]))}
+    catch{say('Unable to store the end of sharing. Reconnect and stop sharing.');return false;}
+    state.record=null;save();show();say('Share update pending until connected.');
+    document.dispatchEvent(new CustomEvent('cgm:sharing-change',{detail:{active:false}}));
+    flush();return true;
+  }
+  window.addEventListener('online',flush);
+  setInterval(flush,60000);
   async function stop(){
     if(!state.record)return true;
     if(state.busy)return false;
-    if(!navigator.onLine){say('Cannot revoke your active link offline. Reconnect and stop sharing before starting another nine.');return false;}
+    if(!navigator.onLine){return endLink(false);}
     state.busy=true;
     try{
       const {c}=await signedInClient();
@@ -710,7 +738,7 @@ renderBoard();updateRange();
     catch(e){say('Copy the link above and paste it into a text message.');}
   }
   async function copy(){if(!state.record)return;try{await navigator.clipboard.writeText(shareUrl());say('Private progress link copied.');}catch(e){say('Press and hold the link above to copy it.')}}
-  window.CGMShareRound={isActive:()=>!!state.record&&!state.record.finished,start,stop,share,getLink:()=>state.record?shareUrl():null};
+  window.CGMShareRound={isActive:()=>!!state.record&&!state.record.finished,start,stop,share,endLink,pending:()=>pending().length,getLink:()=>state.record?shareUrl():null};
   function init(){
     if(!$('roundProgressPanel'))return;
     try{hydrate();show();}catch(err){say('Sharing setup error: '+(err.message||err));console.error(err);}
@@ -718,7 +746,7 @@ renderBoard();updateRange();
     $('roundShare').addEventListener('click',share);
     $('roundCopy').addEventListener('click',copy);
     $('roundSync').addEventListener('click',()=>sync(true));
-    $('roundFinish').addEventListener('click',finish);
+    $('roundFinish').addEventListener('click',()=>Golf18.finish());flush();
     $('roundStop').addEventListener('click',stop);
     $('hole').addEventListener('change',()=>{if(state.record)sync(true);else show();});
     document.addEventListener('cgm:holechange',()=>{if(state.record)sync(true);else show();});
@@ -732,12 +760,13 @@ renderBoard();updateRange();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 
-</script><script defer src="club-v11.js?v=12"></script><script id="v13-advisor-code">
+</script><script defer src="club-v11.js?v=17"></script><script id="v13-advisor-code">
 (()=>{'use strict';
 const DEFAULT=[['Driver',195],['3 Wood',180],['5 Wood',165],['Hybrid',155],['5 Iron',145],['6 Iron',135],['7 Iron',125],['8 Iron',115],['9 Iron',105],['Pitching Wedge',95],['Gap Wedge',80],['Sand Wedge',65],['Lob Wedge',50]];
 const KEY='condamine_gps_my_carry_v13';let custom=null;let aim='green';
 const $=id=>document.getElementById(id);
-function current(){return custom||DEFAULT;}
+function current(){return Golf18.bag(custom||DEFAULT);}
+window.GolfBag={base:()=>custom||DEFAULT,refresh:()=>{inputs();update();}};
 function restore(){try{let v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v)&&v.length===DEFAULT.length&&v.every((a,i)=>Array.isArray(a)&&a[0]===DEFAULT[i][0]&&Number.isFinite(a[1])&&a[1]>=10&&a[1]<=350))custom=v;}catch(e){custom=null}}
 function inputs(){const b=$('v13DistanceInputs');b.replaceChildren();current().forEach(([name,m],i)=>{let label=document.createElement('label');label.textContent=name;let inp=document.createElement('input');inp.type='number';inp.min='10';inp.max='350';inp.step='1';inp.inputMode='numeric';inp.value=m;inp.dataset.club=String(i);label.appendChild(inp);b.appendChild(label);});}
 function selectedButton(){ $('v13Green').setAttribute('aria-pressed',String(aim==='green'));$('v13Marker').setAttribute('aria-pressed',String(aim==='marker'));}
@@ -746,9 +775,9 @@ function update(){selectedButton();const d=dist();if(d===null){$('v13Club').text
 const bag=current().filter(x=>Number.isFinite(x[1]));let best=bag.reduce((a,b)=>Math.abs(b[1]-d)<Math.abs(a[1]-d)?b:a);const max=Math.max(...bag.map(x=>x[1]));const min=Math.min(...bag.map(x=>x[1]));$('v13Distance').textContent=Math.round(d);$('v13Carry').textContent=best[1];$('v13Gap').textContent=(Math.round(d-best[1])>0?'+':'')+Math.round(d-best[1]);
 if(d>max+15){$('v13Club').textContent='Lay up · '+bag.find(x=>x[1]===max)[0];$('v13Explanation').textContent=`${Math.round(d)} m to ${aim}. Beyond your longest typical carry (${max} m); plan more than one shot.`;}
 else if(d<min-15){$('v13Club').textContent='Short wedge / chip';$('v13Explanation').textContent=`${Math.round(d)} m to ${aim}. Shorter than the smallest club in your bag; play by feel.`;}
-else{$('v13Club').textContent=best[0];$('v13Explanation').textContent=`Approximate carry fit for ${Math.round(d)} m to ${aim==='green'?'the green':'your map marker'}. ${custom?'Using your saved distances.':'Using regular-golfer defaults.'}`;}
+else{$('v13Club').textContent=best[0];$('v13Explanation').textContent=`Estimated distance fit for ${Math.round(d)} m to ${aim==='green'?'the green':'your map marker'}. ${custom?'Using your saved distances.':'Using your current bag.'}`;}
 }
-function init(){if(!$('v13Advice'))return;restore();inputs();$('v13Green').addEventListener('click',()=>{aim='green';update()});$('v13Marker').addEventListener('click',()=>{aim='marker';update()});$('v13Save').addEventListener('click',()=>{const ins=[...$('v13DistanceInputs').querySelectorAll('input')];const arr=ins.map((x,i)=>[DEFAULT[i][0],Number(x.value)]);if(arr.some(x=>!Number.isFinite(x[1])||x[1]<10||x[1]>350)){ $('v13SavedStatus').textContent='Enter distances between 10 and 350 metres for every club.';return;}custom=arr;localStorage.setItem(KEY,JSON.stringify(arr));$('v13SavedStatus').textContent='Personal club distances saved on this device.';update();});$('v13Reset').addEventListener('click',()=>{custom=null;localStorage.removeItem(KEY);inputs();$('v13SavedStatus').textContent='Regular-golfer distances restored.';update();});
+function init(){if(!$('v13Advice'))return;restore();inputs();$('v13Green').addEventListener('click',()=>{aim='green';update()});$('v13Marker').addEventListener('click',()=>{aim='marker';update()});$('v13Save').addEventListener('click',()=>{const ins=[...$('v13DistanceInputs').querySelectorAll('input')];const arr=ins.map((x,i)=>[DEFAULT[i][0],Number(x.value)]);if(arr.some(x=>!Number.isFinite(x[1])||x[1]<10||x[1]>350)){ $('v13SavedStatus').textContent='Enter distances between 10 and 350 metres for every club.';return;}Golf18.resetLearning(false);custom=arr;localStorage.setItem(KEY,JSON.stringify(arr));$('v13SavedStatus').textContent='Personal club distances saved on this device.';update();});$('v13Reset').addEventListener('click',()=>{Golf18.resetLearning(false);custom=null;localStorage.removeItem(KEY);inputs();$('v13SavedStatus').textContent='Regular-golfer distances restored.';update();});
 ['toGreen','toTarget'].forEach(id=>{const el=$(id);if(el)new MutationObserver(update).observe(el,{childList:true,characterData:true,subtree:true});});update();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -756,4 +785,4 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const root=document.documentElement,dark=document.getElementById('themeDark'),light=document.getElementById('themeLight');
  function setTheme(theme){root.dataset.theme=theme;dark.setAttribute('aria-pressed',String(theme==='dark'));light.setAttribute('aria-pressed',String(theme==='light'));document.querySelector('meta[name="theme-color"]').setAttribute('content',theme==='light'?'#fbfaf5':'#10251c');try{localStorage.setItem('cgm-player-theme',theme)}catch(e){}}
  dark.addEventListener('click',()=>setTheme('dark'));light.addEventListener('click',()=>setTheme('light'));setTheme(root.dataset.theme==='light'?'light':'dark');
-})();</script><script>(function(){const m=document.getElementById("courseMenu"),d=document.getElementById("courseDrawer");m.onclick=()=>{d.hidden=false;m.setAttribute("aria-expanded","true")};document.getElementById("courseClose").onclick=()=>{d.hidden=true;m.setAttribute("aria-expanded","false")};})();</script><script src="mobile-shell.js"></script><script src="player-ui-v16.js?v=16.2"></script></body></html>
+})();</script><script>(function(){const m=document.getElementById("courseMenu"),d=document.getElementById("courseDrawer");m.onclick=()=>{d.hidden=false;m.setAttribute("aria-expanded","true")};document.getElementById("courseClose").onclick=()=>{d.hidden=true;m.setAttribute("aria-expanded","false")};})();</script><script src="mobile-shell.js"></script><script src="player-ui-v16.js?v=18"></script></body></html>

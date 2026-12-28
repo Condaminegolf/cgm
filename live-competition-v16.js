@@ -1,184 +1,286 @@
-/* Condamine Golf GPS v16 — one digital scorecard, optional club competition upload.
-   No separate live stroke inputs. Uses existing Supabase scoring tables/RLS. */
-(()=>{
+/* Condamine Golf v18. Only loaded on the Condamine player page.
+   The club checks an automatic progression sequence, never manual selections.
+   No coordinates are put into local storage, the score queue or the share link. */
+(() => {
 'use strict';
-const URL='https://ezyeexvpuuzmnjpoxqay.supabase.co';
-const KEY='sb_publishable_mRNgVa5HNIjs3-7ejM441Q_udpjxvTH';
-const $=id=>document.getElementById(id);
-const ST='cggps_v9_comp';
-const PENDING='cggps_v9_pending';
-const SCORES='condamine_golf_gps_v6_score';
-let sb=null,uid=null,competitionId=null,competitionTitle='',competitionActive=false;
-let channel=null,poll=null,busy=false;
-const htmlEscape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
-function status(t){if($('liveStatus'))$('liveStatus').textContent=t;}
-function report(t){status(t);document.dispatchEvent(new CustomEvent('cgm:competition-upload-status',{detail:{message:t}}));}
-function reportState(){document.dispatchEvent(new CustomEvent('cgm:competition-state',{detail:{joined:!!competitionId,title:competitionTitle}}));}
-function migrateLegacyPending(){try{const old=JSON.parse(localStorage.getItem('cggps_v10_pending')||'{}');const fresh=JSON.parse(localStorage.getItem(PENDING)||'{}');if(old&&typeof old==='object'&&Object.keys(old).length){for(const [comp,holes] of Object.entries(old)){if(!fresh[comp])fresh[comp]=holes;}localStorage.setItem(PENDING,JSON.stringify(fresh));localStorage.removeItem('cggps_v10_pending');}}catch{}}
-function readPending(){try{const q=JSON.parse(localStorage.getItem(PENDING)||'{}');return q&&typeof q==='object'&&!Array.isArray(q)?q:{}}catch{return {}}}
-function writePending(q){try{localStorage.setItem(PENDING,JSON.stringify(q));return true}catch(e){report('Cannot store pending upload on this device. '+e.message);return false;}}
-function readCard(){
- // On-page Digital Scorecard is authoritative. Never resurrect a deliberately cleared hole
- // from older localStorage when the on-page input is empty.
- const data=[];let stored=null;
- for(let i=1;i<=9;i++){
-  const el=$('score'+i);
-  if(!el && !stored){try{stored=JSON.parse(localStorage.getItem(SCORES)||'[]')}catch{stored=[]}}
-  const raw=el?el.value.trim():(stored?.[i-1]==null?'':String(stored[i-1]));
-  if(raw===''){data.push(null);continue;}
-  const n=Number(raw);
-  if(!Number.isInteger(n)||n<1||n>25)throw new Error('Hole '+i+' must contain 1–25 strokes for competition scoring.');
-  data.push(n);
- }
- return data;
+const $ = id => document.getElementById(id);
+const URL = 'https://ezyeexvpuuzmnjpoxqay.supabase.co';
+const KEY = 'sb_publishable_mRNgVa5HNIjs3-7ejM441Q_udpjxvTH';
+const CACHE = 'cgm-event-v17', QUEUE = 'cgm-card-v17';
+const round = () => window.CGMCondamineRound?.getId() || null;
+const currentGPS = () => window.CGMCondamineRound?.gpsOn() && $('auto')?.checked;
+const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+function store(key,value){
+  try { if(value) localStorage.setItem(key,JSON.stringify(value)); else localStorage.removeItem(key); return true; }
+  catch { return false; }
 }
-function updateLocalPreview(){
- const box=$('liveCardStatus');if(!box)return;
- try{const scores=readCard(),filled=scores.filter(x=>x!==null);box.textContent=`Scorecard ready: ${filled.length}/9 holes · ${filled.reduce((a,b)=>a+b,0)} strokes. Edit scores in the Scores tab.`;}
- catch(e){box.textContent=e.message;}
+let db, authTask, uid, live=null, lastRound=null, fresh=false, busy=false, request=0;
+let until=0, onlineError='', gpsMessage='', consenting=null, sending=Promise.resolve();
+let lastBoard='';
+const verified = () => !!live && lastRound===round() && live.stage==='verified' && Date.now()<until;
+const consented = () => live && consenting===live.id;
+const total = card => card.reduce((a,b)=>a+b,0);
+const cardReady = scores => Array.isArray(scores) && scores.length===9 && scores.every(v=>Number.isInteger(v)&&v>=1&&v<=25);
+const name = () => $('ui163PlayerName')?.value.trim()||'';
+const strokes = () => Array.from({length:9},(_,i)=>Number($('score'+(i+1))?.value||0));
+const formatTime = time => new Date(time).toLocaleString('en-AU',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'Australia/Brisbane'});
+const text = (el,val) => { if(el && el.textContent!==val)el.textContent=val; };
+function status(message){ text($('liveStatus'),message); text($('ui163SaveStatus'),message); }
+function errorText(e){
+  return e.code==='PGRST202' ? 'Club update pending. Try again later.' :
+    e.code?.startsWith('P0') ? e.message : 'Cannot reach the club. Check your connection and refresh.';
 }
-function preparedUi(){
- const holes=$('liveHoles');if(holes){holes.replaceChildren();holes.hidden=true;}
- if($('liveSaveBtn'))$('liveSaveBtn').hidden=true;
- if($('liveMain')&&!$('liveCardStatus')){
-  const p=document.createElement('p');p.id='liveCardStatus';p.className='note';
-  $('liveMain').insertBefore(p,$('liveTitle')?.nextSibling||$('liveMain').firstChild);
- }
- updateLocalPreview();
- $('scoregrid')?.addEventListener('input',updateLocalPreview);
- $('scoregrid')?.addEventListener('change',updateLocalPreview);
+async function session(){
+  if(!window.supabase?.createClient)throw Error('Club service unavailable');
+  db=window.CGMClubClient ||= window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  if(!authTask)authTask=(async()=>{
+    let res=await db.auth.getSession();
+    if(res.error)throw res.error;
+    if(!res.data.session) res=await db.auth.signInAnonymously();
+    if(res.error||!res.data.session?.user?.id)throw res.error||Error('Missing player session');
+    return {c:db,uid:res.data.session.user.id};
+  })().finally(()=>{authTask=null;});
+  return authTask;
 }
-function updateButtons(){
- const joined=!!competitionId;
- if($('liveJoin'))$('liveJoin').hidden=joined;
- if($('liveMain'))$('liveMain').hidden=!joined;
- reportState();
+function promptLine(){
+  if(!live)return onlineError||(!fresh?'Looking for the open competition…':'You can still save your round on this device.');
+  if(verified())return 'GPS check passed · '+(live.confirmed?.length||1)+'/9 holes · valid until '+formatTime(until)+' AEST.';
+  if(gpsMessage)return gpsMessage;
+  if(!navigator.onLine)return 'Reconnect to confirm an automatic hole. Personal scoring works offline.';
+  if(Golf18.finished())return 'Round finished. No current GPS check.';
+  if(!consented()||!currentGPS())return 'Start at a tee to qualify for 24 hours.';
+  if(onlineError)return 'Unable to check GPS. Check reception and tap Refresh in Competition.';
+  if(live.stage==='green')return 'Green confirmed. Walk to the next tee with GPS on.';
+  if(live.stage==='tee')return 'Tee '+live.hole+' confirmed. Play through to the green.';
+  return 'GPS on · waiting for the selected tee. Keep the app open.';
 }
-async function init(){
- migrateLegacyPending();preparedUi();
- $('liveJoinBtn')?.addEventListener('click',join);
- $('liveLeaveBtn')?.addEventListener('click',leave);
- if(!window.supabase?.createClient){report('Supabase library unavailable. You can still save scores on this device. Reconnect and reload to join competitions.');return;}
- sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
- try{
-  const result=await sb.auth.getSession();let session=result.data?.session;
-  if(!session){if(!navigator.onLine){report('Internet needed once to activate club competition scoring.');return;}
-   const res=await sb.auth.signInAnonymously();if(res.error)throw res.error;session=res.data?.session;}
-  if(!session?.user?.id)throw Error('Could not establish player identity');
-  uid=session.user.id;
-  const saved=JSON.parse(localStorage.getItem(ST)||'null');
-  if(saved?.id){competitionId=saved.id;await openCompetition();}
-  else report('Ready to join a competition. Enter your name and code below.');
- }catch(e){report('Competition sign-in unavailable: '+e.message);}
+function render(){
+  const eligible=verified(),enabled=consented()&&currentGPS(),pending=read(QUEUE);
+  const heading=live?.title||(fresh?'No open competition':'Club competition');
+  const line=promptLine();
+  for(const box of document.querySelectorAll('[data-event-card]')){
+    text(box.querySelector('strong'),heading);
+    text(box.querySelector('[data-check]'),line);
+    box.dataset.ready=eligible?'yes':'no';
+    if(box.id==='scoreCompetition')box.hidden=!live;
+    const btn=box.querySelector('[data-enable]');
+    btn.hidden=!live || Golf18.finished() || (live.confirmed?.length===9 && !enabled);
+    text(btn,enabled?'Stop GPS checks':eligible?'Track more holes':'Use competition GPS');
+    const detail=box.querySelector('[data-gps-note]');
+    if(detail)detail.hidden=!live||enabled||Golf18.finished();
+  }
+  text($('liveConnection'),onlineError||(!fresh?'Last known results · reconnect to refresh':'Updated just now · refreshes every 30 seconds'));
+  $('liveMain').hidden=!live;
+  const upload=$('ui163SaveUpload');
+  if(upload){
+    upload.disabled=busy || !live || !eligible || !cardReady(strokes()) || name().length<2;
+    let help=!live?'Upload needs an open competition.':!eligible?'Upload unlocks after one automatic hole.':
+      !cardReady(strokes())?'Enter 1–25 strokes on all nine holes.':name().length<2?'Enter your name above.':
+      'Upload shows your name and total on the club leaderboard.';
+    if(pending && pending.uid===uid)help='Waiting to send your saved card for '+pending.title+'.';
+    text($('ui17UploadHint'),help);
+  }
+  const key=JSON.stringify([live?.id,live?.board]);
+  if(lastBoard===key)return;
+  lastBoard=key;
+  const body=$('liveBoard');
+  body.replaceChildren();
+  let rank=0,prev=null;
+  for(const [i,row] of (live?.board||[]).entries()){
+    if(prev!==row.total)rank=i+1;
+    const tr=document.createElement('tr');
+    if(row.mine)tr.classList.add('mine');
+    for(const part of [row.holes===9?String(rank):'–',row.name+(row.mine?' · You':''),row.holes+'/9',String(row.total)]){
+      const td=document.createElement('td'); td.textContent=part; tr.append(td);
+    }
+    body.append(tr);prev=row.total;
+  }
+  $('liveTable').hidden=!live?.board?.length;
+  $('liveEmpty').hidden=!!live?.board?.length;
 }
-async function join(){
- const name=$('liveName')?.value.trim()||'',code=$('liveCode')?.value.trim()||'';
- if(name.length<2||code.length<6){report('Enter your name and the organiser’s competition code.');return;}
- if(!sb||!uid||!navigator.onLine){report('Internet needed to join a competition.');return;}
- $('liveJoinBtn').disabled=true;report('Joining competition…');
- try{
-  const res=await sb.rpc('join_golf_competition',{p_name:name,p_code:code});
-  if(res.error)throw res.error;
-  const id=typeof res.data==='string'?res.data:res.data?.id;
-  if(!id)throw Error('No competition was returned');
-  competitionId=id;
-  localStorage.setItem(ST,JSON.stringify({id,name}));
-  await openCompetition();
- }catch(e){competitionId=null;report('Could not join: '+e.message);updateButtons();}
- finally{$('liveJoinBtn').disabled=false;}
+function restore(){
+  const cache=read(CACHE);
+  if(!cache || !cache.event || cache.until<Date.now()-86400000 || !cache.uid)return;
+  uid=cache.uid;live=cache.event;until=cache.until;lastRound=cache.round;
+  if(lastRound!==round()){live={...live,stage:null,expires:null,confirmed:[]};until=0;}
 }
-async function openCompetition(){
- if(!sb||!competitionId)return;
- const res=await sb.from('golf_competitions').select('title,active').eq('id',competitionId).single();
- if(res.error){report('Could not read joined competition: '+res.error.message);competitionId=null;updateButtons();return;}
- competitionTitle=String(res.data.title||'Competition');competitionActive=res.data.active===true;
- $('liveTitle').textContent=competitionTitle+(competitionActive?'':' · Closed');
- preparedUi();updateButtons();report(competitionActive?'Joined '+competitionTitle+'. Enter scores under Scores, then Upload.':'Competition closed. Results are read-only.');
- await refreshBoard();subscribe();
- await flushPending();
+async function refresh(){
+  const ticket=++request, rid=round();
+  if(!navigator.onLine){fresh=false;onlineError='Offline · last known results';render();return false;}
+  try{
+    const player=await session();
+    const {data,error}=await db.rpc('golf_current_event',{p_round:rid});
+    if(ticket!==request||rid!==round())return false;
+    if(error)throw error;
+    if(live?.id!==data?.id||uid!==player.uid){
+      consenting=null;gpsMessage='';text($('liveStatus'),'');
+    }
+    uid=player.uid;live=data;lastRound=rid;fresh=true;onlineError='';
+    const left=Date.parse(data?.expires)-Date.parse(data?.server_time);
+    until=left>0?Date.now()+left:0;
+    store(CACHE,live?{uid,round:rid,event:live,until:until||Date.now()}:null);
+    resumeChecks();
+    if(verified())gpsMessage='';
+    if(live?.confirmed?.length===9){consenting=null;rememberChecks();}
+    render();
+    return true;
+  }catch(e){
+    if(ticket!==request)return false;
+    fresh=false;onlineError=errorText(e);render();return false;
+  }
 }
-function leave(){
- if(channel&&sb)sb.removeChannel(channel);channel=null;
- if(poll){clearInterval(poll);poll=null;}
- competitionId=null;competitionTitle='';competitionActive=false;
- localStorage.removeItem(ST);
- updateButtons();report('Switched out of competition. Your device scorecard has not been erased.');
+// Consent lasts only for the same tab, player, round and open competition. Personal Live GPS
+// and private progress sharing never transmit fixes through this path.
+const consentKey='cgm-competition-watch-v18';
+function rememberChecks(){
+  try{
+    if(consenting&&round()&&uid)sessionStorage.setItem(consentKey,JSON.stringify([consenting,round(),uid]));
+    else sessionStorage.removeItem(consentKey);
+  }catch{}
 }
-function saveQueue(comp,data){
- const q=readPending();q[comp]={};data.forEach((value,i)=>{if(value!=null)q[comp][i+1]=value});
- return writePending(q);
+function resumeChecks(){
+  if(Golf18.finished()||!live||!currentGPS())return;
+  try{if(sessionStorage.getItem(consentKey)===JSON.stringify([live.id,round(),uid]))consenting=live.id;}catch{}
+}
+function enable(){
+  if(!live||Golf18.finished())return;
+  const api=window.CGMCondamineRound;
+  if(!api){status('Please wait for the course to load, then try again.');return;}
+  if(consented()&&currentGPS()){consenting=null;rememberChecks();gpsMessage='Competition checks stopped. Personal GPS stays on.';render();return;}
+  consenting=live.id;gpsMessage='';Golf18.begin();rememberChecks();
+  if(!$('auto').checked){$('auto').checked=true;$('auto').dispatchEvent(new Event('change'));}
+  if(!api.gpsOn())api.startGPS();
+  render();
+}
+function offer(){
+  if(!live || Golf18.finished() || consented() || !$('auto').checked)return;
+  if(confirm('Use GPS for '+live.title+'? The club checks tee and green locations online for each hole until you stop. Only confirmed holes and times are saved. Choose Cancel for personal GPS only.')){
+    consenting=live.id;gpsMessage='';Golf18.begin();rememberChecks();
+  }
+}
+function checkpoint(event,point,accuracy){
+  if(!consented()||Golf18.finished()||!currentGPS()||!round())return;
+  const stage={tee_confirmed:'tee',green_confirmed:'green',next_tee_confirmed:'next',final_green:'green'}[event.reason];
+  if(!stage)return;
+  const id=live.id,rid=round(),owner=uid,when=Date.now();
+  const args={p_comp:id,p_round:rid,p_stage:stage,p_hole:event.state.activeHole,
+    p_lat:point[0],p_lng:point[1],p_accuracy:accuracy};
+  const valid=()=>id===live?.id&&rid===round()&&owner===uid&&consented();
+  sending=sending.then(async()=>{
+    if(!valid())return;
+    if(!navigator.onLine||Date.now()-when>20000)throw Error('No reception');
+    if((await session()).uid!==owner||!valid())return;
+    const {data,error}=await db.rpc('golf_check_point',args);
+    if(!valid())return;
+    if(error)throw error;
+    gpsMessage=data==='need_tee'?'Check missed. Leave GPS on for the next tee.':'';
+
+    await refresh();
+  }).catch(()=>{if(valid()){gpsMessage='Checkpoint missed. Check reception and continue to the next tee.';render();}});
+}
+function discard(item){
+  if(read(QUEUE)?.token===item.token)store(QUEUE,null);
+}
+async function transmit(item){
+  if(!navigator.onLine||!fresh){status('Saved on this device. Upload queued until you reconnect.');return;}
+  if(item.uid!==uid||item.id!==live?.id||item.round!==round()||!verified()){
+    discard(item);
+    status('Saved locally. The competition, player or GPS check changed. Review your card before uploading again.');
+    return;
+  }
+  if(item.scores.join()!==strokes().join()||item.name!==name()){
+    discard(item);status('Your card changed. Save and upload again to submit these scores.');return;
+  }
+  try{
+    const {data,error}=await db.rpc('golf_submit_card',{p_comp:item.id,p_round:item.round,
+      p_name:item.name,p_strokes:item.scores,p_previous:item.previous});
+    if(error)throw error;
+    if(data!==total(item.scores))throw Error('No confirmation');
+    discard(item);
+    if(round()===item.round){
+      const edited=item.scores.join()!==strokes().join()||item.name!==name();
+      status('Saved and uploaded to '+item.title+' · '+data+' strokes.'+(edited?' Upload again for your latest edits.':''));
+    }
+    await refresh();
+  }catch(e){
+    const permanent=e.code?.startsWith('P0')||e.code==='42501'||e.code==='22023';
+    if(permanent)discard(item);
+    status('Saved locally. '+(permanent?errorText(e):'Upload unconfirmed. The app will retry when connected.'));
+    if(permanent)await refresh();
+  }
 }
 async function upload(){
- if(busy)return false;
- if(!sb||!uid||!competitionId){report('Join a club competition first.');window.CGMV16OpenTab?.('competition');return false;}
- if(!competitionActive){report('This competition is closed. Scores cannot be uploaded.');return false;}
- const card=readCard();const valid=card.filter(x=>x!=null);
- if(!valid.length){report('Enter at least one hole score under Scores.');return false;}
- busy=true;
- try{
-  if(!saveQueue(competitionId,card))return false;
-  report('Saved '+valid.length+' holes on your phone; uploading to '+competitionTitle+'…');
-  if(!navigator.onLine){report('Saved on this device; offline. It will sync when you reopen the app with reception.');return false;}
-  return await flushPending();
- }finally{busy=false;reportState();}
+  if(busy)return;
+  if(!verified()||!live||!cardReady(strokes())||name().length<2){
+    status('Round saved locally. Check your GPS status, name and all nine scores.');return;
+  }
+  const item={id:live.id,uid,round:round(),title:live.title,name:name(),scores:strokes(),token:crypto.randomUUID(),previous:null};
+  busy=true;render();
+  try{
+    if(navigator.onLine)await refresh();
+    if(item.id!==live?.id||uid!==item.uid||item.round!==round()||!verified()){
+      status('Saved locally. The competition or GPS check changed. Review before uploading.');return;
+    }
+    if(live.entry&&live.entry!=='current'){
+      if(!confirm('Replace your existing score in '+item.title+' with this round of '+total(item.scores)+' strokes?')){
+        status('Saved on this device. The original competition score is unchanged.');return;
+      }
+      item.previous=live.entry;
+    }
+    if(!store(QUEUE,item)){status('Round saved locally. Free space on this phone and try uploading again.');return;}
+    await transmit(item);
+  }finally{busy=false;render();}
 }
-async function flushPending(){
- if(!sb||!uid||!competitionId||!navigator.onLine)return false;
- const q=readPending(),pending=q[competitionId]||{};
- const rows=Object.entries(pending).map(([h,s])=>({competition_id:competitionId,user_id:uid,hole:Number(h),strokes:Number(s)}));
- if(!rows.length)return true;
- try{
-  const r=await sb.from('golf_scores').upsert(rows,{onConflict:'competition_id,user_id,hole'});
-  if(r.error)throw r.error;
-  delete q[competitionId];writePending(q);
-  const message='Uploaded '+rows.length+' hole '+(rows.length===1?'score':'scores')+' to '+competitionTitle+'. Blank holes are not submitted or deleted.';
-  report(message);
-  if($('livePending'))$('livePending').textContent='All pending scores synced.';
-  await refreshBoard();return true;
- }catch(e){
-  report('Upload pending on this device: '+e.message);
-  if($('livePending'))$('livePending').textContent=rows.length+' saved hole scores awaiting sync.';
-  return false;
- }
+async function sync(){
+  if(busy||!await refresh()||busy)return;
+  const pending=read(QUEUE);
+  if(!pending||!round()||!$('score9')||!$('ui163PlayerName'))return;
+  busy=true;
+  try{await transmit(pending);}finally{busy=false;render();}
 }
-async function refreshBoard(){
- if(!competitionId||!sb)return;
- if(!navigator.onLine){
-  const cached=localStorage.getItem('cggps_v9_board_'+competitionId);
-  if(cached&&$('liveBoard'))$('liveBoard').innerHTML=cached;
-  return;
- }
- const [people,scores]=await Promise.all([
-  sb.from('golf_entries').select('user_id,player_name').eq('competition_id',competitionId),
-  sb.from('golf_scores').select('user_id,hole,strokes').eq('competition_id',competitionId)
- ]);
- if(people.error||scores.error){report('Leaderboard refresh failed: '+(people.error||scores.error).message);return;}
- const by=new Map();for(const p of people.data||[])by.set(p.user_id,{name:p.player_name,holes:new Set(),total:0});
- for(const s of scores.data||[]){const p=by.get(s.user_id);if(!p)continue;p.holes.add(s.hole);p.total+=Number(s.strokes)||0;}
- const ranked=[...by.values()].sort((a,b)=>(a.holes.size===9?0:1)-(b.holes.size===9?0:1)||
- (a.holes.size===9?a.total-b.total:b.holes.size-a.holes.size)||String(a.name).localeCompare(String(b.name)));
- const rows=ranked.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+htmlEscape(r.name)+'</td><td>'+r.holes.size+'/9</td><td>'+r.total+'</td></tr>').join('');
- const html='<div style="overflow-x:auto"><table class="lbtable"><thead><tr><th>#</th><th>Player</th><th>Holes</th><th>Strokes</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">No scores yet</td></tr>')+'</tbody></table></div>';
- if($('liveBoard'))$('liveBoard').innerHTML=html;
- try{localStorage.setItem('cggps_v9_board_'+competitionId,html)}catch{}
+function onEdit(){
+  const pending=read(QUEUE);
+  if(!pending && $('ui163SaveStatus')?.textContent.includes('uploaded to'))text($('ui163SaveStatus'),'Changes are local until you upload again.');
+  if(pending&&pending.round===round()&&(pending.name!==name()||strokes().join()!==pending.scores.join())){
+    discard(pending);status('Card changed. Upload again to send the updated scores.');
+  }
+  render();
 }
-function subscribe(){
- if(!sb||!competitionId)return;
- if(channel)sb.removeChannel(channel);
- channel=sb.channel('golf-v16-'+competitionId)
-  .on('postgres_changes',{event:'*',schema:'public',table:'golf_scores',filter:'competition_id=eq.'+competitionId},refreshBoard)
-  .on('postgres_changes',{event:'*',schema:'public',table:'golf_entries',filter:'competition_id=eq.'+competitionId},refreshBoard)
-  .subscribe();
- if(poll)clearInterval(poll);
- poll=setInterval(()=>{if(competitionId){flushPending();refreshBoard();}},30000);
+function init(){
+  restore();render();
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-enable]'))enable();
+  });
+  $('liveRefresh').onclick=sync;
+  $('liveGoScores').onclick=()=>window.CGMV16OpenTab?.('scorecard');
+  $('auto').addEventListener('change',render);
+  document.addEventListener('input',e=>{if(e.target.id==='ui163PlayerName')onEdit();});
+  document.addEventListener('cgm:scorecard-change',onEdit);
+  document.addEventListener('cgm:round-ready',()=>{restore();render();sync();});
+  document.addEventListener('cgm:round-reset',()=>{
+    ++request;
+    if(live)live={...live,stage:null,expires:null,hole:null,confirmed:[]};
+    until=0;lastRound=round();gpsMessage='';
+    consenting=null;rememberChecks();
+    if(read(QUEUE)){store(QUEUE,null);status('Previous upload cancelled. The saved card is in Past Rounds.');}
+    else status('New nine started. Scores save on this device.');
+    render();sync();
+  });
+  document.addEventListener('cgm:gps-state',e=>{
+    if(!e.detail.on){consenting=null;rememberChecks();gpsMessage=e.detail.error||'';}
+    render();
+  });
+  window.addEventListener('online',sync);
+  window.addEventListener('offline',()=>{fresh=false;onlineError='Offline · last known results';render();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+  setInterval(()=>{if(!document.hidden&&!busy)sync();},30000);
+  setInterval(()=>{if(live?.stage==='verified'&&until&&Date.now()>=until){until=0;render();}},1000);
+  if(read('cggps_v9_pending')||read('cggps_v10_pending')){
+    const legacy=read('cggps_v9_pending')||read('cggps_v10_pending');
+    if(Object.keys(legacy).length)status('Earlier pending scores are kept on this device. They need a new GPS check and manual upload.');
+  }
+  sync();
 }
-window.CGMV16Competition={
- isJoined:()=>!!competitionId,
- getCompetitionName:()=>competitionTitle,
- isActive:()=>competitionActive,
- upload,
- openJoin:()=>window.CGMV16OpenTab?.('competition')
-};
-window.addEventListener('online',()=>{if(competitionId){flushPending();refreshBoard();}else if(!sb)init();});
+window.CGMV16Competition={count:()=>verified()?(live.confirmed?.length||1):0,upload,checkpoint,offer,session,render,hasPending:()=>!!read(QUEUE)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

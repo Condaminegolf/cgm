@@ -1,12 +1,94 @@
-(()=>{'use strict';
-const el=x=>document.getElementById(x), safe=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const url='https://ezyeexvpuuzmnjpoxqay.supabase.co', key='sb_publishable_mRNgVa5HNIjs3-7ejM441Q_udpjxvTH';let client;
-const status=x=>{el('adminStatus').textContent=x};
-async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data}
-async function list(){const rows=await rpc('golf_admin_list_competitions');el('adminList').innerHTML=(rows||[]).map(c=>`<div class="adminitem"><b>${safe(c.title)}</b> · ${c.players} players · ${c.active?'Open':'Closed'} <button data-id="${c.id}" data-active="${!c.active}">${c.active?'Close':'Reopen'}</button></div>`).join('')||'No competitions yet';el('adminList').querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{await rpc('golf_admin_set_competition_active',{p_id:b.dataset.id,p_active:b.dataset.active==='true'});status('Competition updated');await list()}catch(e){status(e.message)}})}
-async function login(){try{status('Signing in…');const email=el('adminEmail').value.trim(),password=el('adminPassword').value;const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;const allowed=await rpc('golf_admin_status');if(!allowed){await client.auth.signOut();throw Error('This user is not assigned as a golf administrator. Add its auth user UUID to public.golf_admins in Supabase SQL Editor.')}el('adminSignin').hidden=true;el('adminDashboard').hidden=false;status('Admin signed in');await list()}catch(e){status(e.message)}}
-async function create(){try{const title=el('adminTitle').value.trim(),code=el('adminCode').value.trim();if(code.length<10)throw Error('Use a code of 10–32 characters');await rpc('golf_admin_create_competition',{p_title:title,p_code:code});el('adminCode').value='';status('Competition created. Share the code you entered with players; it is not recoverable later.');await list()}catch(e){status(e.message)}}
-async function correct(){try{await rpc('golf_admin_correct_score',{p_comp:el('adminComp').value.trim(),p_user:el('adminPlayer').value.trim(),p_hole:Number(el('adminHole').value),p_strokes:Number(el('adminStrokes').value)});status('Score corrected in Supabase.')}catch(e){status(e.message)}}
-function init(){el('adminLogin').onclick=login;el('adminCreate').onclick=create;el('adminRefresh').onclick=()=>list().catch(e=>status(e.message));el('adminCorrect').onclick=correct;el('adminLogout').onclick=async()=>{await client.auth.signOut();el('adminDashboard').hidden=true;el('adminSignin').hidden=false;status('Signed out')};if(!window.supabase?.createClient){status('Connect to the internet to load the Supabase library');return}client=window.supabase.createClient(url,key,{auth:{persistSession:true}});status('Sign in using an administrator email and password')}
+/* Condamine Golf v17. A single open competition, with history kept in place. */
+(()=>{
+'use strict';
+const el=id=>document.getElementById(id);
+const url='https://ezyeexvpuuzmnjpoxqay.supabase.co', key='sb_publishable_mRNgVa5HNIjs3-7ejM441Q_udpjxvTH';
+let client,busy=false,active=true;
+const status=message=>{el('adminStatus').textContent=message;};
+async function rpc(name,args={}){
+  const {data,error}=await client.rpc(name,args);
+  if(error)throw error;
+  return data;
+}
+function controls(){
+  el('adminCreate').disabled=busy||active;
+  el('adminTitle').disabled=busy||active;
+  el('adminRefresh').disabled=busy;
+  for(const b of el('adminList').querySelectorAll('button'))b.disabled=busy||(b.dataset.action==='open' && active);
+}
+async function list(){
+  const rows=await rpc('golf_admin_list_competitions')||[];
+  const open=rows.filter(row=>row.active);
+  active=open.length>0;
+  el('adminOpen').textContent=active?'Open · '+open.map(c=>c.title).join(', '):'No competition open';
+  const container=el('adminList');container.replaceChildren();
+  if(!rows.length)container.textContent='No competitions yet.';
+  for(const c of rows.sort((a,b)=>Number(b.active)-Number(a.active))){
+    const item=document.createElement('div'),label=document.createElement('div'),title=document.createElement('b'),
+          details=document.createElement('small'),btn=document.createElement('button');
+    item.className='adminitem';
+    title.textContent=c.title;
+    details.textContent=(c.active?'Open':'Closed')+' · '+c.players+' players · '+new Date(c.created_at).toLocaleDateString('en-AU',{timeZone:'Australia/Brisbane'});
+    btn.type='button';btn.dataset.action=c.active?'close':'open';btn.textContent=c.active?'Close':'Reopen';
+    btn.addEventListener('click',()=>{
+      const warning=c.active?'Close '+c.title+'? Results stay in the archive. Pending uploads and unused GPS checks will expire.':
+        'Reopen '+c.title+' as the current competition? Previous scores will remain.';
+      if(!confirm(warning))return;
+      change(()=>rpc('golf_admin_set_competition_active',{p_id:c.id,p_active:!c.active}),c.active?'Competition closed. Results archived.':'Competition reopened.');
+    });
+    label.append(title,details);item.append(label,btn);container.append(item);
+  }
+  controls();
+}
+async function change(action,message){
+  if(busy)return;
+  busy=true;controls();
+  try{
+    await action();status(message);
+    sendAlerts();
+    el('v12CompetitionRefresh')?.click();el('v12ArchiveRefresh')?.click();
+  }catch(e){
+    status(e.code==='23505'?'Another competition is already open. Close it first.':e.message);
+  }finally{
+    try{await list();}catch(e){active=true;status(e.message);}
+    busy=false;controls();
+  }
+}
+async function sendAlerts(){
+  const output=el('adminAlerts');
+  try{
+    const {data,error}=await client.functions.invoke('golf-alerts',{body:{action:'dispatch'}});
+    if(error)throw error;
+    output.textContent=data.failed?'Club update saved. '+data.sent+' alerts sent, '+data.failed+' unavailable.':
+      'Club update saved · '+data.sent+' phone alerts sent.';
+  }catch{output.textContent='The event is saved. Push alerts could not be confirmed. Retry within an hour.';}
+}
+async function login(){
+  try{
+    status('Signing in…');
+    const {error}=await client.auth.signInWithPassword({email:el('adminEmail').value.trim(),password:el('adminPassword').value});
+    if(error)throw error;
+    if(!await rpc('golf_admin_status')){await client.auth.signOut();throw Error('An authorised golf administrator account is required.');}
+    el('adminPassword').value='';el('adminSignin').hidden=true;el('adminDashboard').hidden=false;status('Admin signed in');
+    await list();
+  }catch(e){status(e.message);}
+}
+function init(){
+  if(!window.supabase?.createClient){status('Connect to the internet to load the club service.');return;}
+  client=window.supabase.createClient(url,key,{auth:{persistSession:true}});
+  el('adminLogin').onclick=login;el('adminRetryAlerts').onclick=sendAlerts;
+  el('adminCreate').onclick=()=>{
+    const title=el('adminTitle').value.trim();
+    if(title.length<3||title.length>100){status('Enter a title of 3 to 100 characters.');el('adminTitle').focus();return;}
+    if(active)return;
+    change(async()=>{await rpc('golf_admin_open_event',{p_title:title});el('adminTitle').value='';},title+' is open to Condamine players.');
+  };
+  el('adminRefresh').onclick=()=>list().catch(e=>status(e.message));
+  el('adminLogout').onclick=async()=>{
+    await client.auth.signOut();active=true;controls();
+    el('adminDashboard').hidden=true;el('adminSignin').hidden=false;status('Signed out');
+  };
+  status('Sign in using an administrator email and password');
+}
 window.addEventListener('DOMContentLoaded',init);
 })();

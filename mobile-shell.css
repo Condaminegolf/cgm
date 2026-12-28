@@ -97,8 +97,6 @@ html[data-theme="light"] .map-distance-grid div{background:rgba(33,49,38,.06)}
 .cgm-bubble{flex:0 0 auto;border-radius:999px;padding:10px 14px;min-height:40px;background:var(--club-paper,#fbfaf5);color:var(--club-ink,#243126);border:1px solid rgba(36,49,38,.14);box-shadow:0 3px 10px rgba(0,0,0,.06);font-weight:700}
 html[data-theme="dark"] .cgm-bubble{background:#1b3126;color:#eff4ed;border-color:#375742}
 .ui159-hidden{display:none!important}
-#liveComp #liveJoin input{background:var(--club-paper,#fbfaf5);color:var(--club-ink,#243126)}
-html[data-theme="dark"] #liveComp #liveJoin input{background:#10281d;color:#f3f5ee;border:1px solid #58735d}
 @media(max-width:480px){.map-overlay{left:10px;right:10px}.map-distance-grid{gap:6px}.map-distance-grid strong{font-size:15px}.cgm-bubble{padding:9px 12px;font-size:13px}.map-stage #map{height:48dvh;min-height:285px}}
 
 /* Version 16 — golf HUD and Ascension-style single-panel navigation */
@@ -161,8 +159,6 @@ html[data-theme=light] .cgm-v16-tab{background:#edf1e8;color:#334338;border:1px 
 .cgm-v16-upload button{min-height:48px;background:#bd442b;color:#fff;font-weight:800;border-color:#ed856c}
 .cgm-v16-upload p{font-size:12px;line-height:1.45;margin:0;opacity:.88}
 html[data-theme=light] .cgm-v16-upload{background:#fff4ef}
-#liveComp #liveHoles,#liveComp #liveSaveBtn{display:none!important}
-#liveComp #liveJoin input{font-size:16px}
 @media(max-width:480px){
  .cgm-v16-map #map{height:54dvh;min-height:330px}
  .cgm-v16-map-stats strong{font-size:17px}
@@ -253,3 +249,50 @@ main> :not(#cgmV16PanelContent){display:none!important}
 #newRound,#submitScore,#ui16Upload{display:none!important}
 @media(max-width:480px){.cgm-v16-map #map{height:clamp(580px,78dvh,940px)!important;min-height:580px!important}.cgm-v163-home{padding:16px 13px}.cgm-v163-save-buttons button{font-size:13px}}
 @media(max-height:550px) and (orientation:landscape){.cgm-v16-map #map{height:78dvh!important;min-height:330px!important}.cgm-v163-save-buttons{grid-template-columns:1fr 1fr}}
+
+/* Condamine v17 · current competition and GPS eligibility */
+.cgm-v163-home{background:var(--nav-panel);color:var(--nav-ink)}
+.cgm-v163-name input{background:var(--nav-bg);color:var(--nav-ink)}
+.club-check{display:grid;gap:6px;min-width:0;border-radius:15px;padding:14px 15px;
+  background:var(--nav-bg);color:var(--nav-ink);border:1px solid var(--nav-border);
+  border-left:4px solid #ee7956;line-height:1.4;overflow-wrap:anywhere}
+.club-check .event-kicker{color:var(--nav-muted);font-size:10px;font-weight:800;letter-spacing:.11em}
+.club-check strong{font-size:19px;line-height:1.2;letter-spacing:-.02em}
+.club-check [data-check],#liveStatus,.club-help p{font-size:14px;line-height:1.45}
+.club-check small,#ui17UploadHint,#liveMain small{font-size:12px;line-height:1.45;color:var(--nav-muted)}
+.club-check[data-ready=yes]{border-left-color:#4fac72}
+.club-check[data-ready=yes] [data-check]{color:#a7e8b7;font-weight:700}
+html[data-theme=light] .club-check[data-ready=yes] [data-check]{color:#206244}
+.club-check [data-enable],.club-actions button{min-height:44px;white-space:normal;line-height:1.2;font-weight:750;font-size:14px;border-radius:11px}
+.club-check [data-enable]{background:#33694a!important;color:white!important;border:1px solid #49865d!important;margin:5px 0 0}
+.club-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin:12px 0}
+#liveStatus:empty{display:none}
+#liveComp .fold-body{padding:12px!important}
+#liveComp #liveMain{margin:12px 0 10px}
+#liveComp h3{font-size:20px;margin:16px 0 8px}
+#liveTable{width:100%;table-layout:fixed;border-collapse:collapse;margin:6px auto 12px}
+#liveTable td,#liveTable th{font-size:14px;padding:11px 3px;overflow-wrap:anywhere;text-align:right}
+#liveTable th{font-weight:600;color:var(--nav-muted);font-size:12px}
+#liveTable th:first-child{width:9%}
+#liveTable th:nth-child(3){width:18%}
+#liveTable th:last-child{width:23%}
+#liveTable :is(td,th):nth-child(2){text-align:left;padding-left:10px}
+#liveTable tr.mine{background:#6aba7b29;font-weight:800}
+#liveComp [hidden],.club-check [hidden]{display:none!important}
+#liveComp .club-help{padding:10px 0}
+#liveComp .club-help summary{font-size:15px;cursor:pointer}
+#ui163RoundActions{grid-template-columns:minmax(0,1fr)}
+#ui163RoundActions .cgm-v163-save-buttons{grid-row:1}
+#ui163RoundActions #ui163SaveStatus{grid-row:2}
+#ui163RoundActions #ui17UploadHint{grid-row:3}
+#ui163SaveUpload:disabled{background:var(--nav-bg)!important;color:var(--nav-muted)!important;border:1px dashed var(--nav-border)!important;opacity:1;cursor:default}
+
+#scoreCompetition[hidden]{display:none!important}
+#scoreCompetition{margin-top:5px;grid-template-columns:minmax(0,1fr) auto;column-gap:9px;row-gap:4px;padding:12px}
+#scoreCompetition strong{font-size:17px}
+#scoreCompetition [data-check]{grid-column:1;font-size:13px}
+#scoreCompetition button{grid-column:2;grid-row:1/3;width:126px;align-self:center;margin:0;padding:9px}
+#scoreCompetition small{grid-column:1/-1;padding-top:4px}
+#scoreCompetition[data-ready=yes]{grid-template-columns:1fr}
+html[data-theme=light] .cgm-mobile-header .theme-control button[aria-pressed=true]{background:#ac402c!important;color:#fff!important;border-color:#ac402c!important}
+@media(max-width:355px){#scoreCompetition button{width:102px;font-size:13px}}
