@@ -1,4 +1,4 @@
-/* Condamine Golf GPS v18: persistent map HUD and bubble-switched content below.
+/* Condamine Golf GPS v18.1: persistent map HUD and bubble-switched content below.
    Condamine uses the single open event. Away courses remain local. */
 (()=>{
 'use strict';
@@ -16,27 +16,25 @@ function parseHole(){
 function setText(id,val){const el=$(id);if(el&&el.textContent!==String(val))el.textContent=String(val)}
 function metres(text){let v=String(text||'').trim();if(!v||v==='—'||v==='--'||v==='null'||v==='NaN')return '—';return v.replace(/\s*m$/i,'')+' m'}
 function updateHud(){
- const selected=isHome?$('v13Marker')?.getAttribute('aria-pressed')==='true':$('targetChoice')?.value==='marker';
- const flag=$('ui161Flag'),marker=$('ui161Marker');
- if(flag)flag.setAttribute('aria-pressed',String(!selected));
- if(marker)marker.setAttribute('aria-pressed',String(!!selected));
+ const marker=$('targetChoice').value==='marker';
+ const toggle=$('ui181Target');
+ const current=marker?'Marker':'Flag',next=marker?'Flag':'Marker';
+ toggle.dataset.aim=marker?'marker':'green';
+ setText('ui181Aim',current);
  const h=parseHole();setText('ui16Hole','Hole '+h.num);setText('ui16Par',h.par?'Par '+h.par:'Par —');
- if(isHome){
-   setText('ui16Green',metres($('toGreen')?.textContent));
-   setText('ui16Marker',metres($('toTarget')?.textContent));
-   setText('ui16Remain',metres($('toRemain')?.textContent));
-   const club=($('v13Club')?.textContent||'').trim();
-   const dist=($('v13Distance')?.textContent||'').trim();
-   setText('ui16Club',club||'Smart Caddie');
-   setText('ui16ClubSub',dist&&dist!=='—'?('To '+(selected?'marker':'flag')+': '+metres(dist)):'Tap the target to see club advice');
- }else{
-   setText('ui16Green',metres($('greenDistance')?.textContent));
-   setText('ui16Marker',metres($('markerDistance')?.textContent));
-   setText('ui16Remain',metres($('remainingDistance')?.textContent));
-   const advice=($('clubAdvice')?.textContent||'').trim();
-   setText('ui16Club',advice.split(' · ')[0]||'Smart Caddie');
-   setText('ui16ClubSub',advice.split(' · ').slice(1).join(' · ')||'Tap for your club recommendation');
- }
+ const green=metres($(isHome?'toGreen':'greenDistance')?.textContent);
+ const target=metres($(isHome?'toTarget':'markerDistance')?.textContent);
+ setText('ui16Green',green);
+ setText('ui16Marker',target);
+ setText('ui16Remain',metres($(isHome?'toRemain':'remainingDistance')?.textContent));
+ const advice=($(isHome?'v13Club':'clubAdvice')?.textContent||'').trim();
+ // Keep the club visible. All details, including lay-up guidance, live in Caddie.
+ let club=isHome?advice.replace(/^Lay up · /,''):advice.split(' · ')[0];
+ if(marker&&target==='—')club='Tap map';
+ else if((marker?target:green)==='—')club='—';
+ setText('ui16Club',club||'—');
+ toggle.setAttribute('aria-label',current+' · '+club+'. Switch to '+next.toLowerCase());
+ toggle.title='Switch to '+next.toLowerCase();
 }
 function watchText(id){const el=$(id);if(!el)return;
  new MutationObserver(updateHud).observe(el,{childList:true,subtree:true,characterData:true});}
@@ -52,21 +50,22 @@ function setupHud(){
     <div><small>REMAINING</small><strong id="ui16Remain">—</strong></div>
    </div>`;
  const caddie=document.createElement('div');caddie.className='cgm-v16-map-caddie';
- caddie.setAttribute('role','group');caddie.setAttribute('aria-label','Smart Caddie: choose target');
- caddie.innerHTML=`<div class="cgm-v161-caddie-heading"><span>⛳ SMART CADDIE</span><button type="button" id="ui161CaddieDetails" aria-label="Open full Smart Caddie settings">More ›</button></div>
- <div class="cgm-v161-caddie-main"><div class="cgm-v161-club-copy"><strong id="ui16Club">Smart Caddie</strong><small id="ui16ClubSub">Choose your target</small></div>
- <div class="cgm-v161-target" role="group" aria-label="Recommended club target"><button id="ui161Flag" type="button" aria-pressed="true">⚑ Flag</button><button id="ui161Marker" type="button" aria-pressed="false">◎ Marker</button></div></div>`;
- caddie.querySelector('#ui161CaddieDetails').addEventListener('click',()=>selectTab('caddie',{scroll:true,focus:true,historyMode:'push'}));
- function changeAim(which){
-  if(isHome){const original=$(which==='green'?'v13Green':'v13Marker');if(original)original.click();}
-  else {const select=$('targetChoice');if(select){select.value=which;select.dispatchEvent(new Event('change',{bubbles:true}));}}
-  updateHud();
- }
- caddie.querySelector('#ui161Flag').addEventListener('click',()=>changeAim('green'));
- caddie.querySelector('#ui161Marker').addEventListener('click',()=>changeAim('marker'));
+ caddie.innerHTML=`<strong id="ui16Club" aria-live="polite"></strong>
+  <button type="button" id="ui181Target" data-aim="green">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path class="aim-flag" d="M5 21V3l14 4.5L5 12M2 21h7"/>
+      <g class="aim-marker"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></g>
+    </svg>
+    <span id="ui181Aim">Flag</span>
+    <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h14l-3-3M17 14H3l3 3"/></svg>
+  </button>`;
  stage.append(hud,caddie);
- if(isHome){['v13Green','v13Marker'].forEach(id=>$(id)?.addEventListener('click',()=>queueMicrotask(updateHud)));}
- else $('targetChoice')?.addEventListener('change',updateHud);
+ const choice=$('targetChoice');
+ $('ui181Target').addEventListener('click',()=>{
+   choice.value=choice.value==='marker'?'green':'marker';
+   choice.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ choice.addEventListener('change',updateHud);
  const source=isHome?['toGreen','toTarget','toRemain','v13Club','v13Distance']:['greenDistance','markerDistance','remainingDistance','clubAdvice'];
  source.forEach(watchText);$('hole')?.addEventListener('change',updateHud);
  const sel=$('hole');if(sel)new MutationObserver(updateHud).observe(sel,{childList:true,subtree:true});
@@ -393,6 +392,18 @@ function setup(){
   if(header)new ResizeObserver(updateHeaderHeight).observe(header);
  }
  setupHud();setupTabs();setupScorecard();if(isHome)setupHomeActions();window.Golf18.init();
+ // Budget for actual controls, including a guest-course notice or a wrapped GPS status.
+ const stage=one('.cgm-v16-map'),nav=$('cgmV16Tabs');
+ const fit=()=>{
+   const controls=Math.ceil(stage.getBoundingClientRect().top+window.scrollY+nav.offsetHeight);
+   stage.style.setProperty('--map-controls',controls+'px');
+ };
+ fit();
+ if(typeof ResizeObserver!=='undefined'){
+   const chrome=new ResizeObserver(fit);
+   [one('header.cgm-mobile-header'),one('.cgm-hole-toolbar'),$('setupStatus'),$('guestQuality'),nav].filter(Boolean).forEach(el=>chrome.observe(el));
+   new ResizeObserver(()=>window.CGMMapInstance?.invalidateSize({animate:false,pan:true})).observe($('map'));
+ }else window.addEventListener('resize',fit);
  const startBtn=$('ui16ScorePlus');
  if(!startBtn)console.warn('V16 scorecard controls not initialised');
 }

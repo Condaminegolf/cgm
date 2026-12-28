@@ -161,8 +161,6 @@ function draw(){
     if(done){text('smartPhase','Finished');text('smartHoleStatus','Round saved. Choose New round to start another nine.')}
     window.CGMV16Competition?.render();
   }
-  text('g18Track',shot?'At ball':'Track shot');
-  if($('g18Track'))$('g18Track').hidden=done;
   if($('g18StartShot'))$('g18StartShot').disabled=done;
 }
 function bag(base){
@@ -229,7 +227,7 @@ function track(){
       if(!GolfGPS.on()){GolfGPS.start();return}
       const fix=goodFix();if(!fix||!requireClub())return;
       begin();shot={point:fix.point,accuracy:fix.accuracy,club:$('g18Club').value};
-      dlg.close();draw();learningView();toast(shot.club+' · Tap At ball when you get there.');
+      dlg.close();draw();learningView();toast(shot.club+' · Tap At ball under Caddie when you get there.');
     };
   }else{
     const end=goodFix();
@@ -343,9 +341,9 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v18');
-      const keys=installed?await (await caches.open('condamine-golf-v18')).keys():[];
-      const ok=['index.html','vendor/leaflet.js','vendor/leaflet.css','offline-course.jpg','player-ui-v16.js','golf18.js','gps18.js','mobile-shell.css','golf18.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
+      const installed=list.includes('condamine-golf-v18.1');
+      const keys=installed?await (await caches.open('condamine-golf-v18.1')).keys():[];
+      const ok=['index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf18.js','gps18.js','mobile-shell.css','golf18.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
     navigator.serviceWorker.addEventListener('controllerchange',check);
@@ -396,8 +394,6 @@ function init(){
   }
   $('g18Edit').onclick=editProfile;$('g18Install').onclick=installPrompt;$('g18Install').hidden=standalone();
   $('g18Finish').onclick=finish;
-  $('ui161CaddieDetails').insertAdjacentHTML('beforebegin','<button type="button" id="g18Track">Track shot</button>');
-  $('g18Track').onclick=track;
   if(!home&&!finished())GolfGPS.resume();
   const host=home?$('v13Advanced'):$('caddie').querySelector('summary');
   host.insertAdjacentHTML(home?'beforebegin':'afterend','<section class="g18-card"><h3>Learn my distances</h3><p>Track a full shot from your ball to its next lie. After three good shots with a club, Smart Caddie starts adjusting its estimate using the median of your last nine. Your saved shots stay on this device.</p><button type="button" id="g18StartShot">Track a shot</button><details><summary>My tracked clubs</summary><div id="g18Clubs"></div><button id="g18Forget" type="button">Forget learned distances</button></details><small>Saving manual distances or restoring defaults resets learning for this bag.</small></section>');
