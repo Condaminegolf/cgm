@@ -5,6 +5,85 @@ window.Golf18=(()=>{
 const $=id=>document.getElementById(id);
 const course=location.pathname.endsWith('miles.html')?'Miles':location.pathname.endsWith('chinchilla.html')?'Chinchilla':'Condamine';
 const home=course==='Condamine';
+// The guide belongs to the hole, independent of the GPS fix or the shot marker.
+const guides=new WeakMap();
+function fairwayGuide(h){
+  if(guides.has(h))return guides.get(h);
+  const direct=[h.tee,h.green], boundary=h.fairway;
+  if(!Array.isArray(boundary)||boundary.length<3)return direct;
+  if(!boundary.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])))return direct;
+  const [lat,lon]=h.tee, scale=111200*Math.cos(lat*Math.PI/180);
+  const xy=([y,x])=>[(x-lon)*scale,(y-lat)*111200];
+  const ring=boundary.map(xy),tee=[0,0],pin=xy(h.green);
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const mix=(a,b,t=.5)=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+  function nearest(p,path){
+    let d=Infinity,point,index;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1];
+      const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+      const q=mix(a,b,t),r=dist(p,q);
+      if(r<d){d=r;point=q;index=i-1+t}
+    }
+    return {d,point,index};
+  }
+  // Split the perimeter into two sides at the ends of the hole.
+  const closed=[...ring,ring[0]],start=nearest(tee,closed),end=nearest(pin,closed);
+  function side(a,b){
+    const chain=[a.point],last=b.index+(b.index<a.index?ring.length:0);
+    for(let i=Math.floor(a.index)+1;i<last;i++)chain.push(ring[i%ring.length]);
+    return chain.concat([b.point]);
+  }
+  if(start.index===end.index)return direct;
+  const left=side(start,end),right=side(end,start).reverse();
+  function length(path){
+    return path.reduce((sum,p,i)=>i?sum+dist(p,path[i-1]):0,0);
+  }
+  const span=(length(left)+length(right))/2;
+  if(!Number.isFinite(span)||span<5||span>2500||dist(tee,pin)<2)return direct;
+  const count=Math.min(200,Math.max(12,Math.ceil(span/4)));
+  function sample(path){
+    const step=length(path)/count;
+    let j=1,walked=0;
+    return Array.from({length:count+1},(_,i)=>{
+      const at=i*step;
+      while(j<path.length-1 && walked+dist(path[j-1],path[j])<at){
+        walked+=dist(path[j-1],path[j]);j++;
+      }
+      return mix(path[j-1],path[j],(at-walked)/(dist(path[j-1],path[j])||1));
+    });
+  }
+  // Start between equal fractions of each side. On doglegs the outside edge
+  // is longer, so refine against the nearest edges in metres at each station.
+  const opposite=sample(right);
+  let route=sample(left).map((p,i)=>mix(p,opposite[i]));
+  const a=nearest(tee,route),b=nearest(pin,route);
+  route=[tee,...route.slice(Math.ceil(a.index),Math.floor(b.index)+1),pin];
+  for(let pass=0;pass<7;pass++){
+    route=sample(route);
+    route=route.map((p,i)=>{
+      if(!i)return tee;
+      if(i===count)return pin;
+      const u=nearest(p,left),v=nearest(p,right),w=dist(u.point,v.point);
+      const k=w>0.1?(v.d*v.d-u.d*u.d)/(2*w*w):0;
+      const mid=[p[0]+(v.point[0]-u.point[0])*k,p[1]+(v.point[1]-u.point[1])*k];
+      return mix(p,mid,Math.min(.85,dist(p,tee)/18,dist(p,pin)/18));
+    });
+    route=route.map((p,i)=>i&&i<count?mix(p,mix(route[i-1],route[i+1]),.6):p);
+  }
+  // Ease onto the real tee and flag when either is off-centre in the end cap.
+  const approach=Math.min(Math.floor(count/4),Math.round(20*count/span));
+  for(let i=1;i<approach;i++){
+    const t=i/approach;
+    route[i]=mix(mix(tee,route[approach],t),route[i],t*t);
+    route[count-i]=mix(mix(pin,route[count-approach],t),route[count-i],t*t);
+  }
+  const points=route.map(([x,y])=>[lat+y/111200,lon+x/scale]);
+  points[0]=h.tee;points[count]=h.green;
+  guides.set(h,points);
+  return points;
+}
+
 const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));return true}catch{return false}};
 const key='cgm18-round-'+course,profile='cgm18-local-name',install='cgm18-install',book='cgm18-distances';
@@ -341,8 +420,8 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v18.1');
-      const keys=installed?await (await caches.open('condamine-golf-v18.1')).keys():[];
+      const installed=list.includes('condamine-golf-v18.2');
+      const keys=installed?await (await caches.open('condamine-golf-v18.2')).keys():[];
       const ok=['index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf18.js','gps18.js','mobile-shell.css','golf18.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
@@ -412,5 +491,5 @@ function init(){
     if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
   });
 }
-return {init,draw,begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+return {fairwayGuide,init,draw,begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
 })();
