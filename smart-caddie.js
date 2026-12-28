@@ -1,4 +1,4 @@
-/* Condamine Golf 19. A local, distance-based planner. Only the map adapter can
+/* Condamine Golf 19.1. A local, distance-based planner. Only the map adapter can
    place a marker. Planning never writes a score or advances the selected hole. */
 window.SmartCaddie=(()=>{
 'use strict';
@@ -8,18 +8,31 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 const save=(k,value)=>{try{localStorage.setItem(k,JSON.stringify(value));return true}catch{return false}};
 const defaults=[['Driver',195],['3 Wood',180],['5 Wood',165],['Hybrid',155],['5 Iron',145],['6 Iron',135],['7 Iron',125],['8 Iron',115],['9 Iron',105],['Pitching Wedge',95],['Gap Wedge',80],['Sand Wedge',65],['Lob Wedge',50]];
 const book='cgm18-distances',approachKey='cgm19-approach';
-const slug=location.pathname.endsWith('chinchilla.html')?'chinchilla':location.pathname.endsWith('miles.html')?'miles':'condamine';
-const home=slug==='condamine',settingsKey='cgm19-bag-'+slug;
-const legacy=read(home?'condamine_gps_my_carry_v13':'cgm-'+slug+'-clubs',{});
+const home=!/\/(miles|chinchilla)\.html$/.test(location.pathname);
+// Condamine is the existing per-device bag. Read it even on a first visit
+// to an away course. Never import a guest override into the home bag.
+const settingsKey='cgm19-bag-condamine',legacyKey='condamine_gps_my_carry_v13';
 const valid=m=>Number.isFinite(m)&&m>=10&&m<=350;
 const parseBase=values=>defaults.map(([club,d],i)=>{
   const n=Array.isArray(values)?(values[i]?.[0]===club?values[i][1]:null):values?.[club];
   return [club,valid(n)?Math.round(n):d];
 });
-const settings=read(settingsKey,{});
-let base=parseBase(settings.base??legacy),locked=new Set(Array.isArray(settings.fixed)?settings.fixed:[]);
-let preference=Number(read(approachKey,0));
-if(!Number.isInteger(preference)||preference<30||preference>180)preference=0;
+let base,locked,preference;
+const edits=new Set();
+let editingGoal=false;
+function readBag(){
+  const settings=read(settingsKey,{});
+  const values=settings.base??read(legacyKey,{});
+  const next=parseBase(values);
+  const pins=new Set(Array.isArray(settings.fixed)?settings.fixed:[]);
+  return {base:next,locked:pins};
+}
+function readGoal(){
+  const m=Number(read(approachKey,0));
+  return Number.isInteger(m)&&m>=30&&m<=180?m:0;
+}
+({base,locked}=readBag());
+preference=readGoal();
 let source,ready=false,plan=null,tracked=null,previousHole=null,autoPin=false;
 const cleanShots=arr=>Array.isArray(arr)?arr.filter(valid).slice(-9):[];
 function median(arr){
@@ -231,7 +244,7 @@ function mount(){
   $('s19Aim').append(choice);
   choice.onchange=refresh;
   const editor=$(home?'v13Advanced':'guestAdvanced');
-  editor.innerHTML=`<summary>My club distances</summary><p>Enter your usual full-shot distances in metres. Editing a club fixes its distance for this course. Tap Auto and save to use learned distances again. Tracked shots stay on this device across all courses.</p>
+  editor.innerHTML=`<summary>My club distances</summary><p>Your Condamine bag travels with you. Distances and tracked shots apply to all three courses on this device. Enter metres to lock a club, or tap Auto and save to use its learned distance.</p>
     <div class="s19-editor" id="${home?'v13DistanceInputs':'clubs'}"></div>
     <button type="button" id="${home?'v13Save':'saveClubs'}">Save my distances</button>
     <button type="button" id="${home?'v13Reset':'resetClubs'}">Restore starter distances</button>
@@ -255,17 +268,53 @@ function mount(){
   $(home?'v13Save':'saveClubs').onclick=()=>saveEditor(false);
   $(home?'v13Reset':'resetClubs').onclick=()=>saveEditor(true);
   $('s19Preferred').value=preference||'';
+  $('s19Preferred').oninput=()=>{editingGoal=true;txt('s19Saved','')};
+  window.addEventListener('storage',event=>{
+    if(event.key===null||[settingsKey,legacyKey,approachKey,book].includes(event.key))syncBag();
+  });
+  // iOS can restore the previous course from its back/forward cache.
+  window.addEventListener('pageshow',event=>{if(event.persisted)syncBag()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncBag()});
   ready=true;
   editorView();learningView();refresh();
+}
+function syncBag(){
+  if(!ready)return;
+  const latest=readBag();
+  const changed=base.some(([club,d],i)=>latest.base[i][1]!==d||locked.has(club)!==latest.locked.has(club));
+  if(changed){
+    ({base,locked}=latest);
+    // Refresh untouched rows in place, preserving any unsaved edits.
+    for(const [i,[club,d]] of base.entries()){
+      if(edits.has(club))continue;
+      const input=$('s19Base'+i);
+      input.value=d;
+      setLock(input.nextElementSibling,locked.has(club));
+    }
+    txt('v13SavedStatus',edits.size?'Your bag changed in another tab. Save to apply your edits across all courses.':'Club distances updated across all courses.');
+  }
+  const goal=readGoal();
+  if(preference!==goal){
+    preference=goal;
+    if(!editingGoal)$('s19Preferred').value=goal||'';
+    txt('s19Saved',editingGoal?'Tap Apply to save your preference across all courses.':'Lay-up preference updated across all courses.');
+  }
+  learningView();refresh();
 }
 function applyGoal(value,auto){
   if(!auto&&(!Number.isInteger(value)||value<30||value>180)){
     txt('s19Saved','Enter 30 to 180 metres or select Auto.');return;
   }
   if(!save(approachKey,value))return txt('s19Saved','Could not save on this device.');
-  preference=value;$('s19Preferred').value=value||'';
+  editingGoal=false;preference=value;$('s19Preferred').value=value||'';
   refresh();
-  txt('s19Saved',plan?.marker?'Saved. Switch to Flag to recalculate.':'Preference saved on this device.');
+  txt('s19Saved',plan?.marker?'Saved. Switch to Flag to recalculate.':'Preference saved for all three courses.');
+}
+function setLock(button,pinned){
+  button.dataset.fixed=pinned?'yes':'no';
+  button.textContent=pinned?'Auto':'Learning';
+  button.disabled=!pinned;
+  button.parentElement.classList.toggle('locked',pinned);
 }
 function editorView(){
   const grid=$(home?'v13DistanceInputs':'clubs');
@@ -275,33 +324,35 @@ function editorView(){
     label.htmlFor=inp.id='s19Base'+i;
     inp.type='number';inp.inputMode='numeric';inp.min=10;inp.max=350;inp.value=d;
     inp.dataset.club=home?String(i):club;
-    const use=button('Auto',()=>{use.dataset.fixed='no';inp.value=d;update()});
+    const change=fixed=>{
+      edits.add(club);setLock(use,fixed);
+      txt('v13SavedStatus','Save to apply your changes across all courses.');
+    };
+    const use=button('Auto',()=>{inp.value=base[i][1];change(false)});
     use.setAttribute('aria-label','Use automatic distance for '+club);
-    use.dataset.fixed=locked.has(club)?'yes':'no';
-    function update(){
-      const pinned=use.dataset.fixed==='yes';
-      use.textContent=pinned?'Auto':'Learning';
-      use.disabled=!pinned;
-      row.classList.toggle('locked',pinned);
-    }
-    inp.oninput=()=>{use.dataset.fixed='yes';update();txt('v13SavedStatus','Save to apply your changes.')};
-    update();row.append(label,inp,use);grid.append(row);
+    inp.oninput=()=>change(true);
+    row.append(label,inp,use);grid.append(row);
+    setLock(use,locked.has(club));
   }
 }
 function saveEditor(reset){
-  if(reset&&!confirm('Restore starter distances for this course? Saved shots will still personalise your recommendations.'))return;
-  const next=[],fixed=[];
+  if(reset&&!confirm('Restore starter distances on all three courses? This removes manual locks and keeps your tracked shots.'))return;
+  // A second course may have saved a change before its storage event arrived.
+  // Merge only the clubs explicitly changed here with the latest saved bag.
+  const latest=readBag(),next=[],fixed=[];
   for(const [i,[name,d]] of defaults.entries()){
-    const input=$('s19Base'+i),m=reset?d:Number(input.value);
+    const input=$('s19Base'+i),edited=edits.has(name);
+    const m=reset?d:edited?Number(input.value):latest.base[i][1];
     if(!Number.isInteger(m)||!valid(m)){
       input.focus();return txt('v13SavedStatus','Enter a whole distance between 10 and 350 m for '+name+'.');
     }
-    if(!reset&&input.nextElementSibling.dataset.fixed==='yes')fixed.push(name);
+    const pinned=edited?input.nextElementSibling.dataset.fixed==='yes':latest.locked.has(name);
+    if(!reset&&pinned)fixed.push(name);
     next.push([name,m]);
   }
   if(!save(settingsKey,{base:next,fixed}))return txt('v13SavedStatus','Could not save. Check space on your device.');
-  base=next;locked=new Set(fixed);editorView();learningView();refresh();
-  txt('v13SavedStatus',reset?'Starter distances restored. Your shot history is unchanged.':'Saved on this device.');
+  edits.clear();base=next;locked=new Set(fixed);editorView();learningView();refresh();
+  txt('v13SavedStatus',reset?'Starter distances restored across all courses. Your shot history is unchanged.':'Distances saved for all three courses.');
 }
 function learningView(){
   if(!ready)return;

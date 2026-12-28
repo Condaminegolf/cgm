@@ -1,5 +1,5 @@
-/* Condamine Golf GPS 19. Only static files on this site belong in the cache. */
-const CACHE='condamine-golf-v19';
+/* Condamine Golf GPS 19.1. Only static files on this site belong in the cache. */
+const CACHE='condamine-golf-v19.1';
 const core=[
   'index.html','leaflet.css','leaflet.js','supabase.js',
   'mobile-shell.css','mobile-shell.js','golf18.css','golf19.js','smart-caddie.css','smart-caddie.js','gps18.js',
@@ -24,10 +24,11 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  // Take over page requests before removing the old course files.
+  await self.clients.claim();
   for(const key of await caches.keys()){
     if(key!==CACHE&&key.startsWith('condamine-golf-'))await caches.delete(key);
   }
-  await self.clients.claim();
 })()));
 self.addEventListener('fetch',e=>{
   const req=e.request;

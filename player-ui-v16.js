@@ -158,7 +158,7 @@ function getTabDefs(){
  if(isHome)home=createHomePanel();
  else{
    home=document.createElement('section');home.className='cgm-v163-home';home.id='away184';
-   home.innerHTML='<span class="cgm-v163-home-kicker">SOCIAL ROUND</span><h2 id="awayTitle"></h2><p id="ui163HomeProgress"></p><button type="button" id="awayStart" class="primary"></button><p class="note">Scores stay on this device and are separate from Condamine competitions.</p>';
+   home.innerHTML='<span class="cgm-v163-home-kicker">SOCIAL ROUND</span><h2 id="awayTitle"></h2><p id="ui163HomeProgress"></p><button type="button" id="awayStart" class="primary"></button><p class="note">Your Condamine Smart Caddie learns here too. Scores stay on this device, separate from Condamine competitions.</p>';
    const notice=$('setupStatus');
    if(notice)more.prepend(notice);
  }

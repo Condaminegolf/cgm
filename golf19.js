@@ -265,7 +265,7 @@ function draw(){
 }
 function bag(base){return SmartCaddie.adjusted(base)}
 function resetLearning(ask=true){
-  if(ask&&!confirm('Forget all learned shots on this device? Manual club settings are kept.'))return;
+  if(ask&&!confirm('Forget tracked shots for all three courses on this device? This keeps your manual club settings.'))return;
   if(!write(book,{}))return toast('Could not change saved distances.');
   shot=null;GolfBag.refresh();draw();
 }
@@ -442,8 +442,8 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v19');
-      const keys=installed?await (await caches.open('condamine-golf-v19')).keys():[];
+      const installed=list.includes('condamine-golf-v19.1');
+      const keys=installed?await (await caches.open('condamine-golf-v19.1')).keys():[];
       const ok=['index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf19.js','gps18.js','mobile-shell.css','golf18.css','smart-caddie.js','smart-caddie.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
@@ -511,5 +511,5 @@ function init(){
     if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
   });
 }
-return {version:19,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+return {version:19.1,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
 })();
