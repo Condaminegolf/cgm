@@ -1,4 +1,4 @@
-/* Condamine Golf GPS v18.1: persistent map HUD and bubble-switched content below.
+/* Condamine Golf GPS v18.4: persistent map HUD and bubble-switched content below.
    Condamine uses the single open event. Away courses remain local. */
 (()=>{
 'use strict';
@@ -26,6 +26,9 @@ function updateHud(){
  const target=metres($(isHome?'toTarget':'markerDistance')?.textContent);
  setText('ui16Green',green);
  setText('ui16Marker',target);
+ const placed=target!=='—'||metres($(isHome?'toRemain':'remainingDistance')?.textContent)!=='—';
+ one('.cgm-v16-map-hud').classList.toggle('single184',!placed);
+ $('centre184').hidden=!window.GolfGPS?.on();
  setText('ui16Remain',metres($(isHome?'toRemain':'remainingDistance')?.textContent));
  const advice=($(isHome?'v13Club':'clubAdvice')?.textContent||'').trim();
  // Keep the club visible. All details, including lay-up guidance, live in Caddie.
@@ -43,11 +46,11 @@ function setupHud(){
  const stage=document.createElement('div');stage.className='cgm-v16-map';
  map.parentNode.insertBefore(stage,map);stage.append(map);
  const hud=document.createElement('div');hud.className='cgm-v16-map-hud';
- hud.innerHTML=`<div class="cgm-v16-hud-header"><span id="ui16Hole">Hole 1</span><span id="ui16Par">Par 4</span></div>
+ hud.innerHTML=`<div class="cgm-v16-hud-header"><div class="holeLine184"><span id="ui16Hole">Hole 1</span><span id="ui16Par">Par 4</span></div><div class="info184"><span id="running184"></span><span id="check184" hidden></span></div></div>
    <div class="cgm-v16-map-stats">
     <div><small>TO GREEN</small><strong id="ui16Green">—</strong></div>
     <div><small>TO MARKER</small><strong id="ui16Marker">—</strong></div>
-    <div><small>REMAINING</small><strong id="ui16Remain">—</strong></div>
+    <div><small>THEN TO FLAG</small><strong id="ui16Remain">—</strong></div>
    </div>`;
  const caddie=document.createElement('div');caddie.className='cgm-v16-map-caddie';
  caddie.innerHTML=`<strong id="ui16Club" aria-live="polite"></strong>
@@ -59,7 +62,17 @@ function setupHud(){
     <span id="ui181Aim">Flag</span>
     <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h14l-3-3M17 14H3l3 3"/></svg>
   </button>`;
- stage.append(hud,caddie);
+ const centre=document.createElement('button');
+ centre.type='button';centre.id='centre184';centre.hidden=true;
+ centre.setAttribute('aria-label','Centre map on my GPS position');centre.innerHTML=glyph('locate');
+ centre.onclick=()=>{
+   const fix=window.GolfGPS?.read(),map=window.CGMMapInstance;
+   if(!fix||!map)return Golf18.toast('Waiting for a fresh GPS position.');
+   map.setView(fix.point,Math.max(map.getZoom(),18),{animate:false});
+ };
+ stage.append(hud,caddie,centre);
+ document.addEventListener('cgm:gps-state',updateHud);
+ if(!isHome)new MutationObserver(updateHud).observe($('gps'),{childList:true,characterData:true,subtree:true});
  const choice=$('targetChoice');
  $('ui181Target').addEventListener('click',()=>{
    choice.value=choice.value==='marker'?'green':'marker';
@@ -102,20 +115,60 @@ function createHomePanel(){
  <p class="cgm-v163-home-status" id="ui163HomeStatus" role="status" aria-live="polite">Scores are saved on this phone as you play.</p>`;
  return section;
 }
+const nested=new Map();
+const shapes={
+ home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
+ caddie:'M6 21V3l13 4-13 5M3 21h6',
+ scorecard:'M6 4h12a2 2 0 0 1 2 2v14H4V6a2 2 0 0 1 2-2ZM8 2v4m8-4v4M8 11h8m-8 5h4',
+ competition:'M6 3h12v5c0 5-2 8-6 8s-6-3-6-8zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-5 0h10',
+ more:'M4 6h16M4 12h16M4 18h16',
+ locate:'M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
+};
+function glyph(key){
+ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+shapes[key]+'"/></svg>';
+}
 function getTabDefs(){
- if(!isHome)return discoverGuestTabs();
+ const guest=isHome?[]:discoverGuestTabs();
+ const find=key=>guest.find(t=>t.key===key)?.el;
+ const caddie=isHome?$('v13Advice'):find('caddie');
+ const planner=isHome?$('shotPlanner'):find('planner');
+ const score=isHome?$('digitalScorecard'):find('scorecard');
+ const more=document.createElement('section');more.id='more184';
+ more.innerHTML='<h2>More</h2>';
+ if(planner&&caddie){
+   planner.id='shotPlanner';planner.classList.add('sub184');
+   const controls=isHome?one('.v13-inner',caddie):caddie;
+   controls.insertBefore(planner,one('details',controls));
+   nested.set('planner',{parent:'caddie',el:planner});
+ }
+ const pages=isHome?[
+   ['share','Share my round & finish time',$('roundProgressPanel')],
+   ['progress','Smart hole progression',$('smartHolePanel')],
+   ['club','Club notices & calendar',$('clubHub')],
+   ['statistics','Competition statistics',$('playerStats')],
+   ['rules','Club rules & hole pars',$('clubRules')]
+ ]:[['course','Course information',find('course')]];
+ for(const [key,title,el] of pages){
+   if(!el)continue;
+   el.classList.add('sub184');
+   one('summary',el).textContent=title;
+   more.append(el);nested.set(key,{parent:'more',el});
+ }
+ let home;
+ if(isHome)home=createHomePanel();
+ else{
+   home=document.createElement('section');home.className='cgm-v163-home';home.id='away184';
+   home.innerHTML='<span class="cgm-v163-home-kicker">SOCIAL ROUND</span><h2 id="awayTitle"></h2><p id="ui163HomeProgress"></p><button type="button" id="awayStart" class="primary"></button><p class="note">Scores stay on this device and are separate from Condamine competitions.</p>';
+   const notice=$('setupStatus');
+   if(notice)more.prepend(notice);
+ }
  return [
-  {key:'home',icon:'⌂',label:'Home',el:createHomePanel()},
-  {key:'caddie',icon:'⛳',label:'Caddie',el:$('v13Advice')},
-  {key:'planner',icon:'◎',label:'Planner',el:$('shotPlanner')},
-  {key:'scorecard',icon:'✎',label:'Scores',el:$('digitalScorecard')},
-  {key:'competition',icon:'🏆',label:'Competition',el:$('liveComp')},
-  {key:'progress',icon:'↗',label:'Progress',el:$('smartHolePanel')},
-  {key:'share',icon:'◷',label:'Share',el:$('roundProgressPanel')},
-  {key:'club',icon:'▤',label:'Club',el:$('clubHub')},
-  {key:'statistics',icon:'▥',label:'Stats',el:$('playerStats')},
-  {key:'rules',icon:'⚑',label:'Rules',el:$('clubRules')}
- ].filter(x=>x.el);
+   {key:'home',label:'Home',el:home},
+   {key:'caddie',label:'Caddie',el:caddie},
+   {key:'scorecard',label:'Scores',el:score},
+   {key:'competition',label:'Competition',el:isHome?$('liveComp'):null},
+   {key:'more',label:'More',el:more}
+ ].filter(t=>t.el);
 }
 function scrollToSelectedContent(){
  // Map remains in the page above the bubble navigation. Scroll only the page
@@ -123,12 +176,17 @@ function scrollToSelectedContent(){
  const bar=$('cgmV16Tabs');if(!bar)return;
  const header=one('header.cgm-mobile-header');
  const headerH=header?header.getBoundingClientRect().height:0;
- const y=bar.getBoundingClientRect().top+window.scrollY-headerH-8;
+ const y=one('.cgm-v16-map').getBoundingClientRect().bottom+window.scrollY-headerH;
  const doScroll=()=>{try{window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}catch{window.scrollTo(0,Math.max(0,y));}};
  requestAnimationFrame(doScroll);
 }
 function selectTab(key,{scroll=false,focus=false,historyMode='replace'}={}){
+ const requested=key,sub=nested.get(key);
+ if(sub)key=sub.parent;
  if(!panelMap.has(key))return;
+ if(sub){
+   for(const item of nested.values())if(item.parent===key)item.el.open=item===sub;
+ }
  activeTab=key;
  // Keep map, map toolbar, HUD, and the navigation bubbles visible at all times.
  for(const [k,panel] of panelMap){
@@ -148,18 +206,21 @@ function selectTab(key,{scroll=false,focus=false,historyMode='replace'}={}){
   bar.scrollTo({left:Math.max(0,left),behavior:'smooth'});
  }if(focus)b.focus({preventScroll:true});}
  if(historyMode!=='none'){
-  const fragment='#view='+encodeURIComponent(key);
+  const fragment='#view='+encodeURIComponent(requested);
   if(location.hash!==fragment){
    try{history[historyMode==='push'?'pushState':'replaceState']({cgmView:key},'',location.pathname+location.search+fragment);}catch{}
   }
  }
- if(scroll)scrollToSelectedContent();
+ if(scroll){
+   if(sub)requestAnimationFrame(()=>sub.el.scrollIntoView({block:'start',behavior:'smooth'}));
+   else scrollToSelectedContent();
+ }
 }
 window.CGMV16OpenTab=(key)=>selectTab(key,{scroll:true,historyMode:'push'});
 function setupTabs(){
  const main=one('main'),stage=one('.cgm-v16-map');if(!main||!stage)return;
  const defs=getTabDefs();if(!defs.length)return;
- const nav=document.createElement('div');nav.className='cgm-v16-tabs';nav.id='cgmV16Tabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Golf app sections');
+ const nav=document.createElement('div');nav.className='cgm-v16-tabs';nav.dataset.count=defs.length;nav.id='cgmV16Tabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Golf app sections');
  const content=document.createElement('section');content.id='cgmV16PanelContent';content.className='cgm-v16-tab-panels';
  const oldNav=one('.cgm-bubble-nav');if(oldNav)oldNav.remove();
  const primaryToolbar=one('.cgm-hole-toolbar',main);
@@ -173,7 +234,7 @@ function setupTabs(){
   content.appendChild(panel);
   const b=document.createElement('button');b.type='button';b.className='cgm-v16-tab';
   b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);b.dataset.tab=def.key;
-  const icon=document.createElement('span');icon.className='cgm-v16-tab-icon';icon.textContent=def.icon;
+  const icon=document.createElement('span');icon.className='cgm-v16-tab-icon';icon.innerHTML=glyph(def.key);
   const name=document.createElement('span');name.textContent=def.label;
   b.append(icon,name);
   b.addEventListener('click',()=>selectTab(def.key,{scroll:true,focus:true,historyMode:'push'}));
@@ -190,7 +251,7 @@ function setupTabs(){
  if(primaryToolbar)stage.parentNode.insertBefore(primaryToolbar,stage);
  // Keep guest setup warnings visible before the map rather than losing them
  // amongst the tab panels (which only show one section at a time).
- const setupNotice=$('setupStatus');
+ const setupNotice=isHome?$('setupStatus'):null;
  if(setupNotice)stage.parentNode.insertBefore(setupNotice,stage);
  // Keep map-setting controls with the Shot Planner instead of a second loose toolbar.
  if(isHome){
@@ -203,11 +264,11 @@ function setupTabs(){
   const toggle=$('rangeToggle');if(toggle)toggle.classList.add('cgm-v16-range-toggle');
  }
  const hash=/^#view=([a-z]+)$/.exec(location.hash);
- const initial=hash&&panelMap.has(hash[1])?hash[1]:(panelMap.has('home')?'home':panelMap.has('caddie')?'caddie':defs[0].key);
- selectTab(initial,{historyMode:'replace'});
+ const initial=hash&&(panelMap.has(hash[1])||nested.has(hash[1]))?hash[1]:(panelMap.has('home')?'home':panelMap.has('caddie')?'caddie':defs[0].key);
+ selectTab(initial,{historyMode:'replace',scroll:!!hash&&initial!=='home'});
  window.addEventListener('popstate',()=>{
   const requested=/^#view=([a-z]+)$/.exec(location.hash);
-  selectTab(requested&&panelMap.has(requested[1])?requested[1]:(panelMap.has('home')?'home':panelMap.has('caddie')?'caddie':defs[0].key),{scroll:true,historyMode:'none'});
+  selectTab(requested&&(panelMap.has(requested[1])||nested.has(requested[1]))?requested[1]:(panelMap.has('home')?'home':panelMap.has('caddie')?'caddie':defs[0].key),{scroll:true,historyMode:'none'});
  });
 }
 function scoreInfoFromInput(input,idx){
@@ -238,6 +299,28 @@ function updateScoreView(){
  setText('ui16ScorePar',par?'Par '+par:'Par not set');
  const {played,total}=countScores();
  setText('ui16ScoreProgress',played+' / 9 scored · '+total+' strokes');setText('ui163HomeProgress',played+' of 9 holes scored');
+ let sum=0,known=true;
+ for(let i=0;i<9;i++){
+   const input=inputForHole(i+1),v=Number(input?.value);
+   if(!Number.isInteger(v)||v<1||v>30)continue;
+   const value=scoreInfoFromInput(input,i);
+   if(!value)known=false;else sum+=v-value;
+ }
+ const vs=known?(sum===0?'Even':(sum>0?'+':'')+sum):total+' shots';
+ setText('running184',played?vs+' · '+played+'/9':'');
+ $('running184').hidden=!played;
+ const blank=!h?.value;
+ const quick=(id,word,num)=>{
+   const el=$(id);
+   setText(id,word);
+   el.setAttribute('aria-label',blank&&par?word+' · '+num+' strokes':word);
+ };
+ quick('ui16ScoreMinus',blank&&par?'−1 · '+(par-1):'− 1',par-1);
+ quick('ui16ScorePlus',blank&&par?'+1 · '+(par+1):'+ 1',par+1);
+ quick('ui16ScoreSetPar',par?'Par · '+par:'Par',par);
+ const here=parseHole().num;
+ $('return184').hidden=here===focusHole||Golf18.finished();
+ setText('return184','Back to Hole '+here);
  const dots=$('ui16ScoreDots');if(dots){for(const b of dots.querySelectorAll('button')){
    const n=Number(b.dataset.hole);b.classList.toggle('current',n===focusHole);
    const raw=inputForHole(n)?.value?.trim()||'';const value=Number(raw);const completed=raw!==''&&Number.isInteger(value)&&value>=1&&value<=30;b.classList.toggle('filled',completed);b.setAttribute('aria-label','Hole '+n+(completed?' completed, score '+value:' not scored'));
@@ -249,8 +332,10 @@ function updateScoreView(){
 function setFocusHole(n){focusHole=Math.max(1,Math.min(9,Number(n)||1));updateScoreView();}
 function changeScore(delta){
  const input=inputForHole(focusHole);if(!input||input.readOnly)return;
- const current=Number(input.value)||0;
- const next=delta==='par'?scoreInfoFromInput(input,focusHole-1):Math.max(1,Math.min(30,current+(Number(delta)||0)));
+ const par=scoreInfoFromInput(input,focusHole-1);
+ if(!input.value&&!par){Golf18.toast('Enter strokes directly until the course par is available.');return}
+ const current=Number(input.value)||par;
+ const next=delta==='par'?par:Math.max(1,Math.min(30,current+(Number(delta)||0)));
  if(!Number.isInteger(next)||next<1||next>30)return;
  input.value=String(next);
  input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -262,12 +347,16 @@ function setupScorecard(){
  const grid=$(isHome?'scoregrid':'scoreGrid');if(!section||!grid)return;
  const parent=grid.parentElement;
  const controls=document.createElement('div');controls.className='cgm-v16-score-editor';controls.id='ui16ScoreEditor';
- controls.innerHTML=`<div class="cgm-v16-score-caption"><span>ONE-HOLE SCORE ENTRY</span><span id="ui16ScoreProgress">0 / 9 scored</span></div>
+ controls.innerHTML=`<div class="cgm-v16-score-caption"><span>SCORECARD</span><span id="ui16ScoreProgress">0 / 9 scored</span></div>
  <div class="cgm-v16-score-nav"><button type="button" id="ui16ScorePrev" aria-label="Previous scorecard hole">‹</button><div><strong id="ui16ScoreHole">Hole 1 of 9</strong><span id="ui16ScorePar">Par 4</span></div><button type="button" id="ui16ScoreNext" aria-label="Next scorecard hole">›</button></div>
  <div id="ui16ScoreDots" class="cgm-v16-score-dots" aria-label="Jump to scorecard hole"></div>
  <div class="cgm-v16-score-quick"><button type="button" id="ui16ScoreMinus">− 1</button><button type="button" id="ui16ScoreSetPar">Set par</button><button type="button" id="ui16ScorePlus">+ 1</button></div>
- <p id="ui163AutoSaved" class="cgm-v16-score-tip" role="status">✓ Every valid score saves automatically on this phone.</p><p class="cgm-v16-score-tip">Orange = current hole · green = scored · grey = not scored. Changing scores does not switch your GPS hole.</p>`;
+ <p id="ui163AutoSaved" class="cgm-v16-score-tip" role="status">Scores save on this phone as you play.</p>
+ <button id="return184" type="button" hidden></button>`;
  parent.insertBefore(controls,grid);
+ // Keep the real input next to the quick score controls. No second scorecard.
+ one('.cgm-v16-score-quick',controls).before(grid);
+ $('return184').onclick=()=>setFocusHole(parseHole().num);
  const dots=$('ui16ScoreDots');for(let n=1;n<=9;n++){
   const btn=document.createElement('button');btn.type='button';btn.dataset.hole=String(n);btn.textContent=String(n);btn.setAttribute('aria-label','Enter score for hole '+n);
   btn.addEventListener('click',()=>setFocusHole(n));dots.append(btn);
@@ -286,8 +375,9 @@ function setupScorecard(){
  new MutationObserver(()=>updateScoreView()).observe(grid,{childList:true});
  let initial=parseHole().num;setFocusHole(initial);
  $('hole')?.addEventListener('change',()=>setFocusHole(parseHole().num));
- document.addEventListener('cgm:holechange',()=>{if(!grid.contains(document.activeElement))setFocusHole(parseHole().num);});
+ document.addEventListener('cgm:holechange',()=>{if(!grid.contains(document.activeElement))setFocusHole(parseHole().num);else updateScoreView();});
  if(isHome)setupScoreUpload(parent);
+ document.addEventListener('cgm:round-state',updateScoreView);
 }
 function setupScoreUpload(parent){
  if(!$('digitalScorecard')||$('ui163RoundActions'))return;
@@ -304,10 +394,14 @@ function setupScoreUpload(parent){
  <small data-gps-note hidden>One automatic hole unlocks entry. While enabled, the club checks tee and green locations online and records confirmed holes and times.</small>
 </section>
 `);
- controls?.insertAdjacentHTML('beforeend','<label class="cgm-v163-name">Player name <input type="text" id="ui163PlayerName" maxlength="50" placeholder="Your name" autocomplete="name"></label>');
+ controls?.insertAdjacentHTML('beforeend','<details class="name184"><summary>Playing as <span id="who184"></span></summary><label class="cgm-v163-name">Player name <input type="text" id="ui163PlayerName" maxlength="50" placeholder="Your name" autocomplete="name"></label></details>');
  const footer=one('.scorefooter',parent);
  if(footer)parent.insertBefore(box,footer);else parent.append(box);
  $('ui163PlayerName').value=lastName;
+ const showName=()=>setText('who184',$('ui163PlayerName').value.trim()||'Guest · enter name');
+ $('ui163PlayerName').addEventListener('input',showName);
+ document.addEventListener('cgm:round-state',showName);
+ showName();
  if($('newRound'))$('newRound').hidden=true;
 
  const save=async(upload)=>{
@@ -379,6 +473,97 @@ function setupHomeActions(){
  document.addEventListener('cgm:round-reset',updateHomeProgress);
  updateHomeProgress();
 }
+function setupHeader(){
+ const head=one('header.cgm-mobile-header'),drawer=one('.cgm-course-drawer');
+ const meta=one('.cgm-header-meta',head);
+ const theme=isHome?one('.theme-control',meta):$('theme');
+ const appearance=document.createElement('div');
+ appearance.className='appearance184';
+ appearance.innerHTML='<h3>Appearance</h3>';appearance.append(theme);
+ one('.cgm-course-links',drawer).after(appearance);
+ $('courseMenu').setAttribute('aria-label','Courses and appearance');
+ const quick=document.createElement('button');
+ quick.type='button';quick.id='quick184';
+ $('courseMenu').before(quick);
+ const brand=one('.cgm-nav-brand > div',head);
+ if(!isHome){
+   const status=$('guestQuality');
+   if(status){status.textContent=status.textContent||'Social round';meta.replaceChildren(status)}
+ }
+ brand.append(meta);
+ const map=$('map');
+ const goMap=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ let below=false;
+ const action=()=>{
+   if(below){goMap();return}
+   startOrResume();
+ };
+ function startOrResume(){
+   if(Golf18.finished()){Golf18.summaryCurrent();return}
+   if(!isHome&&!inputForHole(1))return;
+   if(!Golf18.active()&&isHome){$('ui163StartRound').click();return}
+   if(!isHome&&!Golf18.active())Golf18.begin();
+   const here=parseHole().num;
+   if(!inputForHole(here)?.value)setFocusHole(here);
+   window.CGMV16OpenTab('scorecard');
+ }
+ quick.onclick=action;
+ if(!isHome)$('awayStart').onclick=startOrResume;
+ function refresh(){
+   below=map.getBoundingClientRect().bottom<=head.offsetHeight+125;
+   const done=Golf18.finished(),live=Golf18.active(),loading=!isHome&&!inputForHole(1);
+   const label=loading?'Course pending':done?'Summary':live?'Resume':'Start round';
+   setText('quick184',below?'↑ Map':label);
+   quick.disabled=!below&&loading;
+   quick.dataset.mode=below?'map':live||done?'active':'start';
+   if(!isHome){
+     setText('awayStart',done?'View summary':live?'Resume round':label);
+     setText('awayTitle',done?'Round finished':live?'Round in progress':'Ready to play?');
+     $('awayStart').disabled=loading;
+     if(loading&&$('setupStatus'))$('awayTitle').textContent=$('setupStatus').textContent;
+   }
+   if(done||!live)clearPrompt();
+ }
+ window.addEventListener('scroll',refresh,{passive:true});
+ window.addEventListener('resize',refresh);
+ document.addEventListener('cgm:round-state',refresh);
+ if(!isHome){
+   const changes=new MutationObserver(refresh);
+   changes.observe($('scoreGrid'),{childList:true});
+   changes.observe($('setupStatus'),{childList:true});
+ }
+ refresh();
+}
+let pendingScore=null;
+function clearPrompt(){
+ pendingScore=null;
+ if($('scorePrompt184'))$('scorePrompt184').hidden=true;
+}
+function setupPrompt(){
+ if(!isHome)return;
+ const prompt=document.createElement('div');
+ prompt.id='scorePrompt184';prompt.hidden=true;
+ prompt.innerHTML='<span id="promptText184" role="status"></span><button id="enter184" type="button">Score</button><button id="later184" type="button">Later</button>';
+ one('header.cgm-mobile-header').append(prompt);
+ $('later184').onclick=clearPrompt;
+ $('enter184').onclick=()=>{
+   const n=pendingScore;clearPrompt();
+   if(!n||Golf18.finished())return;
+   setFocusHole(n);window.CGMV16OpenTab('scorecard');
+ };
+ document.addEventListener('cgm:advanced',({detail:{from,to}})=>{
+   if(Golf18.finished()||inputForHole(from)?.value)return;
+   pendingScore=from;
+   setText('promptText184','What did you score on Hole '+from+'?');
+   $('enter184').setAttribute('aria-label','Enter score for Hole '+from);
+   prompt.hidden=false;
+ });
+ document.addEventListener('cgm:round-reset',clearPrompt);
+ document.addEventListener('cgm:scorecard-saved',()=>{
+   if(pendingScore&&inputForHole(pendingScore)?.value)clearPrompt();
+ });
+}
+
 function updateHeaderHeight(){
  const header=one('header.cgm-mobile-header');
  if(!header)return;
@@ -391,7 +576,7 @@ function setup(){
   const header=one('header.cgm-mobile-header');
   if(header)new ResizeObserver(updateHeaderHeight).observe(header);
  }
- setupHud();setupTabs();setupScorecard();if(isHome)setupHomeActions();window.Golf18.init();
+ setupHud();setupTabs();setupScorecard();if(isHome)setupHomeActions();window.Golf18.init();setupPrompt();setupHeader();updateHeaderHeight();
  // Budget for actual controls, including a guest-course notice or a wrapped GPS status.
  const stage=one('.cgm-v16-map'),nav=$('cgmV16Tabs');
  const fit=()=>{

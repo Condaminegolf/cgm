@@ -101,9 +101,20 @@ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||na
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
 window.addEventListener('appinstalled',()=>{installEvent=null;write(install,true);if(dlg?.open&&dlg.dataset.page==='install')askProfile()});
 function text(id,s){const el=$(id);if(el&&el.textContent!==s)el.textContent=s}
+// Keep notifications clear of the target switch and the navigation below the map.
+function placeToast(){
+  const notice=$('g18Toast'),target=$('ui181Target'),nav=$('cgmV16Tabs');
+  if(!notice||notice.hidden||!target||!nav)return;
+  const y=target.getBoundingClientRect().top;
+  const overlaps=nav.getBoundingClientRect().bottom>innerHeight-notice.offsetHeight-55;
+  notice.style.bottom=overlaps&&y>notice.offsetHeight+105&&y<innerHeight?
+    Math.max(18,Math.ceil(innerHeight-y)+16)+'px':'';
+}
+window.addEventListener('scroll',placeToast,{passive:true});
+window.addEventListener('resize',placeToast);
 function toast(message,link=false){
   const n=$('g18Toast');if(!n)return;
-  n.textContent=message;n.hidden=false;n.onclick=()=>{n.hidden=true;if(link)window.CGMV16OpenTab?.('competition')};
+  n.textContent=message;n.hidden=false;placeToast();n.onclick=()=>{n.hidden=true;if(link)window.CGMV16OpenTab?.('competition')};
   clearTimeout(n.timer);n.timer=setTimeout(()=>{n.hidden=true},6500);
 }
 function modal(page,title,body){
@@ -215,6 +226,13 @@ function summary(item){
     (home&&item.id===record.id&&played.length===9?'<button class="hot" id="g18ReviewUpload">Review competition upload</button>':'')+
     '<button id="g18Done">Done</button>');
   text('g18SummaryName',(item.name||name())+' · '+course+(item.end?' · '+new Date(item.end).toLocaleDateString('en-AU'):''));
+  if(home&&item.id===record.id){
+    const state=window.CGMV16Competition?.delivery?.();
+    if(state){
+      const note=document.createElement('p');note.id='g184SummaryState';note.textContent=state;
+      $('g18Done').before(note);
+    }
+  }
   text('g18Time',duration(item.start,item.end));$('g18Done').onclick=()=>dlg.close();
   if($('g18ReviewUpload'))$('g18ReviewUpload').onclick=()=>{dlg.close();window.CGMV16OpenTab('scorecard');setTimeout(()=>$('ui163RoundActions').scrollIntoView({block:'center'}),380)};
 }
@@ -222,14 +240,17 @@ function draw(){
   if(!ready)return;
   const done=finished(),live=active();
   text('g18Who',name());text('g18Finish',done?'Round summary':'Finish round');
-  text('g18Resume',done?'View round summary':'Resume round');
-  $('g18Resume').hidden=!done&&!live;
+  if(home){
+    text('g18Resume',done?'View round summary':'Resume round');
+    $('g18Resume').hidden=!done&&!live;
+  }
   $('g18Finish').disabled=!done&&!live&&!played();
   text('g18StartShot',shot?'At ball · '+shot.club:'Track a shot');
   for(const input of document.querySelectorAll('#scoregrid input,#scoreGrid input,#ui163PlayerName'))input.readOnly=done;
   for(const id of ['ui16ScorePlus','ui16ScoreMinus','ui16ScoreSetPar','ui163SaveRound','saveRound','roundStart']){
     if($(id))$(id).disabled=done;
   }
+  document.dispatchEvent(new Event('cgm:round-state'));
   if(home){
     $('g18HomeFinish').hidden=done||!live;
     if(/^GPS off/.test($('gpsQuality').textContent))text('gpsQuality',live?'GPS off · round open':'GPS off');
@@ -420,8 +441,8 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v18.2');
-      const keys=installed?await (await caches.open('condamine-golf-v18.2')).keys():[];
+      const installed=list.includes('condamine-golf-v18.4');
+      const keys=installed?await (await caches.open('condamine-golf-v18.4')).keys():[];
       const ok=['index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf18.js','gps18.js','mobile-shell.css','golf18.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
@@ -466,9 +487,8 @@ function init(){
     $('ui163StartRound').closest('.cgm-v163-home-actions').querySelector('#g18Resume').onclick=()=>finished()?summary(record):CGMV16OpenTab('scorecard');
     if(!finished())GolfGPS.resume();
   }else{
-    $('scoreGrid').insertAdjacentHTML('beforebegin',profileTools+'<button type="button" id="g18Resume">Resume round</button>');
+    $('awayStart').insertAdjacentHTML('afterend',profileTools);
     $('saveRound').parentElement.insertAdjacentHTML('afterend',actions);
-    $('g18Resume').onclick=()=>finished()?summary(record):$('ui16ScoreEditor').scrollIntoView({block:'center'});
     $('gps').parentElement.insertAdjacentHTML('afterend','<div id="guestQuality" role="status"></div>');
   }
   $('g18Edit').onclick=editProfile;$('g18Install').onclick=installPrompt;$('g18Install').hidden=standalone();
@@ -491,5 +511,5 @@ function init(){
     if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
   });
 }
-return {fairwayGuide,init,draw,begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+return {fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
 })();
