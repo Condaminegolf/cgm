@@ -120,11 +120,8 @@ $('ringToggle').onclick=()=>{rings=!rings;draw()};const locationWatch=window.Gol
     history:()=>rounds.map(x=>({...x,strokes:x.scores})),
     save:(id,name,meta)=>{const entry={id,name,date:new Date().toLocaleDateString('en-AU'),holes:scores.filter(x=>x!=null).length,total:scores.reduce((s,n)=>s+(n||0),0),scores:[...scores],...meta};const next=[entry,...rounds.filter(x=>x.id!==id)];write('rounds',next);rounds=next;renderRounds()}
  };
- map.on('click',e=>{if(!course)return;target=[e.latlng.lat,e.latlng.lng];draw()});$('saveRound').onclick=()=>{if(scores.some(Boolean)){
-  try{GolfGuest.save(Golf18.roundID(),Golf18.name(),{pars:GolfGuest.pars()});$('saveRound').textContent='Saved on this device'}
-  catch{Golf18.toast('Storage full. Export the scorecard to keep it.')}
-}else Golf18.toast('Enter at least one score first.')};
-$('clearScores').onclick=()=>{if(!confirm('Start a new '+title+' scorecard?'))return;try{write('scores',Array(9).fill(null))}catch{alert('Storage unavailable. Your current scores are unchanged.');return}scores=Array(9).fill(null);tracker.startNew(1);saveProgress();$('saveRound').textContent='Save round';drawScore();$('hole').value='1';selected();document.dispatchEvent(new CustomEvent('cgm:round-reset'))};
+ map.on('click',e=>{if(!course)return;target=[e.latlng.lat,e.latlng.lng];draw()});
+$('clearScores').onclick=()=>{if(!confirm('Start a new '+title+' round?'+(!Golf18.finished()&&scores.some(Boolean)?' Current scores will be saved in Past Rounds.':''))||!Golf18.beforeNew())return;try{write('scores',Array(9).fill(null))}catch{alert('Storage unavailable. Your current scores are unchanged.');return}scores=Array(9).fill(null);tracker.startNew(1);saveProgress();drawScore();$('hole').value='1';selected();document.dispatchEvent(new CustomEvent('cgm:round-reset'));window.CGMV16OpenTab('scorecard')};
 $('exportScores').onclick=csv;$('exportRounds').onclick=()=>download(slug+'-past-rounds.json',JSON.stringify(rounds,null,2),'application/json');drawScore();renderRounds();advice();
 const opt=document.createElement('label');
 opt.className='autoAway20';opt.innerHTML='<input type="checkbox" id="autoAway20"> Advance at the next tee with GPS';

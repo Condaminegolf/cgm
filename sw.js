@@ -1,5 +1,5 @@
-/* Condamine Golf GPS 21. Only static files on this site belong in the cache. */
-const CACHE='condamine-golf-v21';
+/* Condamine Golf GPS 22. Only static files on this site belong in the cache. */
+const CACHE='condamine-golf-v22';
 const core=[
   'index.html','backup21.js','backup21.css','leaflet.css','leaflet.js','supabase.js',
   'mobile-shell.css','mobile-shell.js','golf18.css','golf19.js','smart-caddie.css','smart-caddie.js','gps18.js',

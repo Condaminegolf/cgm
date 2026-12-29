@@ -1,4 +1,4 @@
-/* Condamine Golf 21. A round, a GPS watch, a share link and an event have
+/* Condamine Golf 22. A round, a GPS watch, a share link and an event have
    independent lifetimes. Only New round and Finish round close a card. */
 window.Golf18=(()=>{
 'use strict';
@@ -173,8 +173,8 @@ function begin(){
   record.start=Date.now();write(key,record);draw();
 }
 function beforeNew(){
-  if(!ready||!api())return false;
-  return true;
+  if(!ready)return false;
+  return finished()||!played()||archive();
 }
 function newCard(){
   record={id:home?api().getId():uuid(),start:Date.now()};
@@ -188,21 +188,36 @@ function duration(start,end){
   if(minutes<1)return '<1 min';
   return (minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes%60)+'m';
 }
-function finish(){
-  if(finished())return summary(record);
-  const scores=getScores(),n=played();
-  if(!active()&&!n){toast('Start a round or enter a score first.');return}
+// All completion paths use one local save. Only an explicit choice creates a club submission.
+function archive(){
   const who=getName().length>=2?getName():name();
-  if(!confirm(n<9?'Finish with '+n+' of 9 scores? This saves a partial round and stops GPS.':'Finish this round and save your scorecard? Your competition upload is a separate choice.'))return;
-  const data={...record,end:Date.now(),name:who,strokes:scores,pars:pars(),checked:window.CGMV16Competition?.count()||0};
+  const data={...record,end:Date.now(),name:who,strokes:getScores(),pars:pars(),checked:window.CGMV16Competition?.count()||0};
   const meta={start:data.start,end:data.end,pars:data.pars,checked:data.checked};
   try{
     if(home)api().saveLocal(who,meta);else GolfGuest.save(data.id,who,meta);
     if(!write(key,data))throw Error('Could not store round status. Please free up space.');
-  }catch(e){toast(e.message);return}
-  record=data;clearShot();if(home)$('ui163PlayerName').value=who;window.GolfGPS?.stop();
-  if(home&&window.CGMShareRound?.endLink(true)===false)toast('Could not queue the link update. Stop sharing in Share.');
-  draw();summary(record);
+  }catch(e){toast(e.message);return false}
+  record=data;clearShot();if(home)$('ui163PlayerName').value=who;
+  return true;
+}
+function finish(send=false){
+  const club=home&&window.CGMV16Competition;
+  if(finished()&&send!==true)return summary(record);
+  const n=played();
+  if(!active()&&!n){toast('Start a round or enter a score first.');return}
+  const submission=send===true?club?.prepare():null;
+  if(send===true&&!submission)return;
+  if(!finished()){
+    const question=n<9?'Finish with '+n+' of 9 scores? This saves a partial round and stops GPS.':
+      'Finish this round and save it in Past Rounds?';
+    if(!submission&&!confirm(question))return;
+    if(!archive())return;
+    window.GolfGPS?.stop();
+    if(home&&window.CGMShareRound?.endLink(true)===false)toast('Could not queue the link update. Stop sharing in Share.');
+    draw();
+  }
+  if(submission)club.upload(submission);
+  summary(record);
 }
 function summary(item){
   const scores=item.strokes||item.scores||[],ps=item.pars||pars();
@@ -224,7 +239,7 @@ function summary(item){
     (valid?'<div class="g18-facts"><div><strong>'+delta.filter(n=>n<0).length+'</strong>Birdie or better</div><div><strong>'+delta.filter(n=>!n).length+'</strong>Pars</div><div><strong>'+delta.filter(n=>n>0).length+'</strong>Over par</div></div>':'')+
     (home&&Number.isInteger(item.checked)?'<p>Competition GPS · '+item.checked+' of 9 holes confirmed</p>':'')+
     '<p>Saved in Past Rounds.'+(home&&window.CGMShareRound?.pending()?' The share link will update when connected.':'')+'</p>'+
-    (home&&item.id===record.id&&played.length===9?'<button class="hot" id="g18ReviewUpload">Review competition upload</button>':'')+
+
     '<button id="g18Done">Done</button>');
   text('g18SummaryName',(item.name||name())+' · '+course+(item.end?' · '+new Date(item.end).toLocaleDateString('en-AU'):''));
   if(item.id===record.id&&finished()){
@@ -232,12 +247,9 @@ function summary(item){
     undo.id='reopen20';undo.type='button';undo.textContent='Undo finish · resume round';
     undo.onclick=reopen;$('g18Done').after(undo);
   }
-  if(home&&item.id===record.id){
-    const state=window.CGMV16Competition?.delivery?.();
-    if(state){
-      const note=document.createElement('p');note.id='g184SummaryState';note.textContent=state==='Scorecard not uploaded.'?'Competition entry not submitted.':state;
-      $('g18Done').before(note);
-    }
+  if(home&&item.id===record.id&&finished()){
+    $('g18Done').insertAdjacentHTML('beforebegin','<p id="g184SummaryState" role="status"></p><button type="button" class="hot" id="g18ReviewUpload" hidden></button>');
+    window.CGMV16Competition?.render();
   }
   $('g18Done').before(Object.assign(document.createElement('small'),{id:'summarySync21'}));
   $('summarySync21').textContent='Private backup · ';
@@ -246,7 +258,7 @@ function summary(item){
   $('summarySync21').append(state21);
   window.GolfBackup?.render();
   text('g18Time',duration(item.start,item.end));$('g18Done').onclick=()=>dlg.close();
-  if($('g18ReviewUpload'))$('g18ReviewUpload').onclick=()=>{dlg.close();window.CGMV16OpenTab('scorecard');setTimeout(()=>$('ui163RoundActions').scrollIntoView({block:'center'}),380)};
+
 }
 function draw(){
   if(!ready)return;
@@ -259,12 +271,12 @@ function draw(){
   $('g18Finish').disabled=!done&&!live&&!played();
   SmartCaddie.trackState(shot?.club);
   for(const input of document.querySelectorAll('#scoregrid input,#scoreGrid input,#ui163PlayerName'))input.readOnly=done;
-  for(const id of ['ui16ScorePlus','ui16ScoreMinus','ui16ScoreSetPar','ui163SaveRound','saveRound','roundStart']){
+  for(const id of ['ui16ScorePlus','ui16ScoreMinus','ui16ScoreSetPar','roundStart']){
     if($(id))$(id).disabled=done;
   }
   document.dispatchEvent(new Event('cgm:round-state'));
   if(home){
-    $('g18HomeFinish').hidden=done||!live;
+
     if(/^GPS off/.test($('gpsQuality').textContent))text('gpsQuality',live?'GPS off · round open':'GPS off');
     text('ui163StartRound',done||live?'New round':'Start round');
     text('ui163HomeStatus',done?'Round saved. Start a new nine when you’re ready.':live?'Round in progress · scores save as you play.':'Personal rounds work without competition GPS.');
@@ -532,8 +544,8 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v21');
-      const keys=installed?await (await caches.open('condamine-golf-v21')).keys():[];
+      const installed=list.includes('condamine-golf-v22');
+      const keys=installed?await (await caches.open('condamine-golf-v22')).keys():[];
       const ok=['backup21.css','backup21.js','miles.html','chinchilla.html','guest-courses19.js','smart-hole.js','chinchilla-basemap.js','live-competition-v16.js','index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf19.js','gps18.js','mobile-shell.css','golf18.css','smart-caddie.js','smart-caddie.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
@@ -567,9 +579,6 @@ function init(){
     const header=document.querySelector('.cgm-v163-home-head');
     header.innerHTML='<span class="cgm-v163-home-kicker">CONDAMINE · NINE HOLES</span><h2 id="g18TitleHome">Ready to play?</h2>'+profileTools;
     $('ui163StartRound').insertAdjacentHTML('beforebegin','<button type="button" id="g18Resume" class="g18-resume">Resume round</button>');
-    $('ui163RoundActions').insertAdjacentHTML('afterend',actions);
-    $('ui163StartShare').insertAdjacentHTML('afterend','<button type="button" id="g18HomeFinish">Finish round</button>');
-    $('g18HomeFinish').onclick=finish;
     $('cgmV163Home').insertAdjacentHTML('beforeend','<small id="g18Offline" role="status">Checking the offline map…</small>');
     const n=read(profile);
     if(finished()&&record.name)$('ui163PlayerName').value=record.name;
@@ -579,11 +588,11 @@ function init(){
     if(!finished())GolfGPS.resume();
   }else{
     $('awayStart').insertAdjacentHTML('afterend',profileTools);
-    $('saveRound').parentElement.insertAdjacentHTML('afterend',actions);
+    $('ui16ScoreEditor').insertAdjacentHTML('afterend',actions);
     $('gps').parentElement.insertAdjacentHTML('afterend','<div id="guestQuality" role="status"></div>');
   }
   $('g18Edit').onclick=editProfile;$('g18Install').onclick=installPrompt;$('g18Install').hidden=standalone();
-  $('g18Finish').onclick=finish;
+  $('g18Finish').onclick=()=>finish();
   if(!home&&!finished())GolfGPS.resume();
   SmartCaddie.mount();restoreShot();
   $('g18StartShot').onclick=track;$('g18Forget').onclick=()=>resetLearning();
@@ -601,5 +610,5 @@ function init(){
     if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
   });
 }
-return {version:21,onFix,track,shotLabel,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+return {version:22,onFix,track,shotLabel,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
 })();

@@ -84,42 +84,81 @@ async function sendPrior(item){
   }catch{/* Retry on next connection or poll. */}
 }
 
+let submissionError='';
+const current=item=>item&&item.uid===uid&&item.round===round()&&item.id===live?.id;
+const complete=()=>cardReady(strokes());
+const named=()=>name().length>=2&&name().length<=50&&!/[\x00-\x1f\x7f]/.test(name());
 function deliveryState(){
-  const relevant=item=>item&&item.uid===uid&&item.round===round()&&item.id===live?.id;
-  const pending=read(QUEUE);
-  if(earlier(pending))return {badge:'Prior card',state:'wait',note:'Previous round queued · open Competition for details.'};
-  if(relevant(pending))return {badge:'Queued',state:'wait',note:'Upload queued · '+pending.title+'. Keep the app open when back online.'};
-  const receipt=read(RECEIPT);
-  if(relevant(receipt)&&live.entry==='current'){
+  const pending=read(QUEUE),receipt=read(RECEIPT);
+  if(earlier(pending))return {badge:'Prior card',state:'wait',note:'Previous round queued. Open Competition for details.'};
+  if(pending&&pending.round===round())return {badge:busy&&navigator.onLine?'Sending':'Queued',state:'wait',
+    note:busy&&navigator.onLine?'Sending your score to '+pending.title+'…':
+      'Upload queued · '+pending.title+'. Reopen Condamine online before your GPS check expires.'};
+  if(submissionError)return {badge:'Check entry',state:'wait',note:submissionError};
+  if(current(receipt)&&live.entry==='current'){
     const changed=receipt.name!==name()||receipt.scores.join()!==strokes().join();
-    if(changed)return {badge:'Edited',state:'wait',note:'Scores changed on this phone. Upload again to update the leaderboard.'};
-    return {badge:'Uploaded',state:'ok',note:'Uploaded to '+live.title+' · '+total(receipt.scores)+' strokes.'};
+    if(changed)return {badge:'Edited',state:'wait',note:'Your changes are private until you update the leaderboard.'};
+    return {badge:'Uploaded',state:'ok',sent:true,note:'Uploaded to '+live.title+' · '+total(receipt.scores)+' strokes.'};
   }
   if(live?.entry==='current'&&lastRound===round()){
-    return {badge:'On board',state:'ok',note:'This round has an entry. Review the leaderboard before replacing it.'};
+    return {badge:'On board',state:'ok',note:'This round has an entry. Check the leaderboard before updating it.'};
   }
-  if(verified())return {badge:'GPS verified',state:'ok',note:'GPS verified · scorecard not uploaded.'};
-  if(!Golf18.finished()&&consented()&&currentGPS()){
-    const wait=!navigator.onLine||!fresh||/missed|reception/i.test(gpsMessage);
-    return {badge:wait?'Check pending':'Checking GPS',state:'wait',note:'Competition GPS has not yet confirmed a hole.'};
-  }
-  return {badge:'',note:live?'Scorecard not uploaded.':''};
+  if(verified())return {badge:'GPS verified',state:'ok',note:Golf18.finished()?(complete()?'Saved privately. You can still enter '+live.title+'.':'Saved privately. Resume the round to complete your card.'):'GPS verified · '+(live.confirmed?.length||1)+'/9 holes confirmed.'};
+  if(!live)return {badge:'',note:''};
+  if(until&&until<=Date.now()||live.stage==='verified')return {badge:'Expired',state:'wait',note:'The competition GPS check expired.'};
+  if(Golf18.finished())return {badge:'Private',state:'idle',note:'Saved privately. No GPS check for this round.'};
+  if(!navigator.onLine||!fresh)return {badge:'Check pending',state:'wait',note:'Reconnect to check your competition status.'};
+  if(consented()&&currentGPS())return {badge:'GPS pending',state:'wait',note:promptLine()};
+  return {badge:'GPS needed',state:'idle',note:'One automatic hole unlocks entry for 24 hours.'};
 }
 function delivery(){return deliveryState().note}
-function showDelivery(){
-  const {badge,state,note}=deliveryState(),mark=$('check184');
+function canEnter(info){
+  return !!live&&verified()&&complete()&&named()&&!info.sent&&!busy&&!read(QUEUE);
+}
+function showDelivery(info){
+  const {badge,state,note}=info,mark=$('check184');
   if(mark){
-    mark.hidden=!badge;mark.dataset.state=state||'';text(mark,badge);
+    mark.hidden=!badge||state==='idle'&&!Golf18.active();mark.dataset.state=state||'';text(mark,badge);
   }
   const tab=document.querySelector('[data-tab="competition"]');
   if(tab){
-    if(badge)tab.dataset.notice=state;else delete tab.dataset.notice;
+    if(badge&&state!=='idle')tab.dataset.notice=state;else delete tab.dataset.notice;
     tab.setAttribute('aria-label',badge?'Competition · '+badge:'Competition');
   }
-  text($('delivery184'),badge?note:'');
   text($('g184SummaryState'),note);
+  const action=$('g18ReviewUpload');
+  if(action){
+    action.hidden=!info.sent&&!canEnter(info);
+    text(action,info.sent?'View leaderboard':live?.entry==='current'?'Update competition':'Upload to competition');
+    action.onclick=()=>{
+      if(info.sent){$('g18Modal').close();window.CGMV16OpenTab('competition')}
+      else Golf18.finish(true);
+    };
+  }
 }
-
+function renderFinish(info,pending){
+  const upload=$('ui163SaveUpload'),done=Golf18.finished();
+  if(!upload)return;
+  upload.hidden=!live||!!info.sent||!!pending||done&&!canEnter(info);
+  upload.disabled=!canEnter(info);
+  text(upload,done?(live?.entry==='current'?'Update competition':'Upload to competition'):'Finish & upload');
+  const board=$('viewBoard22');
+  board.hidden=!info.sent;
+  const count=strokes().filter(n=>n>0).length;
+  let hint='';
+  const onCard=pending||submissionError||info.sent;
+  if(onCard)hint=live?'':info.note;
+  else if(live&&!done&&!verified())hint='Upload needs one GPS-verified hole.';
+  else if(live&&verified()&&(!done||complete())){
+    if(!complete())hint=count===9?'Competition scores must be 1–25 per hole.':'Enter '+(9-count)+' more '+(count===8?'score':'scores')+' to upload.';
+    else if(!named())hint=done?'Resume the round to add your name.':'Enter your name under Playing as.';
+    else hint=live.entry?'Uploading replaces your current competition score.':
+      navigator.onLine?'Upload shares your name and total on the leaderboard.':'Offline · your upload will wait for reception.';
+  }
+  text($('ui17UploadHint'),hint);
+  const label=$('ui163SaveStatus');
+  if(label)label.hidden=!!hint||!!onCard||!label.textContent;
+}
 function promptLine(){
   if(!live)return onlineError||(!fresh?'Looking for the open competition…':'You can still save your round on this device.');
   if(verified())return 'GPS check passed · '+(live.confirmed?.length||1)+'/9 holes · valid until '+formatTime(until)+' AEST.';
@@ -136,33 +175,39 @@ function render(){
   const eligible=verified(),enabled=consented()&&currentGPS(),pending=read(QUEUE);
   const heading=live?.title||(fresh?'No open competition':'Club competition');
   const line=promptLine();
-  showDelivery();showQueue(pending);
+  const info=deliveryState();
+  showDelivery(info);showQueue(pending);
   for(const box of document.querySelectorAll('[data-event-card]')){
     text(box.querySelector('strong'),heading);
-    text(box.querySelector('[data-check]'),earlier(pending)?'Previous card queued. Competition checks resume after delivery. See Competition.':line);
-    box.dataset.ready=eligible?'yes':'no';
+    let badge=box.querySelector('.badge22');
+    if(!badge){
+      badge=document.createElement('span');badge.className='badge22';
+      box.querySelector('strong').after(badge);
+    }
+    badge.hidden=!info.badge;
+    text(badge,info.badge);badge.dataset.state=info.state||'idle';
+    let message=line;
+    const msg=box.querySelector('[data-check]');
+    if(pending||info.sent||submissionError||info.badge==='Edited'||info.badge==='On board'||Golf18.finished()&&live){
+      message=info.note;
+    }else if(box.id==='scoreCompetition'&&eligible){
+      message='Valid until '+formatTime(until)+' AEST';
+    }else if(box.id==='scoreCompetition'&&!enabled&&!gpsMessage&&fresh){
+      message='One automatic hole unlocks entry for 24 hours.';
+    }
+    text(msg,message);
+    box.dataset.ready=eligible||info.sent?'yes':'no';
     if(box.id==='scoreCompetition')box.hidden=!live;
     const btn=box.querySelector('[data-enable]');
     btn.hidden=!!earlier(pending)||!live || Golf18.finished() || (live.confirmed?.length===9 && !enabled);
     text(btn,enabled?'Stop checks':eligible?'Check more holes':'Use competition GPS');
+    if(box.id==='scoreCompetition'&&eligible&&!enabled)btn.hidden=true;
     const detail=box.querySelector('[data-gps-note]');
-    if(detail)detail.hidden=!live||enabled||Golf18.finished();
+    if(detail)detail.hidden=btn.hidden||enabled;
   }
   text($('liveConnection'),onlineError||(!fresh?'Last known results · reconnect to refresh':'Updated just now · refreshes every 30 seconds'));
   $('liveMain').hidden=!live;
-  const upload=$('ui163SaveUpload');
-  if(upload){
-    upload.disabled=busy || !live || !eligible || !cardReady(strokes()) || name().length<2;
-    let help=!live?'Upload needs an open competition.':!eligible?'Upload unlocks after one automatic hole.':
-      !cardReady(strokes())?'Enter 1–25 strokes on all nine holes.':name().length<2?'Enter your name above.':
-      'Upload shows your name and total on the club leaderboard.';
-    if(pending && pending.uid===uid)help='Waiting to send your saved card for '+pending.title+'.';
-    const receipt=deliveryState();
-    if(receipt.badge==='Uploaded'||receipt.badge==='Edited')help=receipt.note;
-    text($('ui17UploadHint'),help);
-    text(upload,pending&&pending.uid===uid?'Upload queued':receipt.badge==='Uploaded'?'Upload again':receipt.badge==='Edited'?'Update competition':'Save round & upload to competition');
-    if(pending&&pending.uid===uid)upload.disabled=true;
-  }
+  renderFinish(info,pending);
   const key=JSON.stringify([live?.id,live?.board]);
   if(lastBoard===key)return;
   lastBoard=key;
@@ -205,7 +250,7 @@ async function refresh(){
     if(ticket!==request||rid!==round())return false;
     if(error)throw error;
     if(live?.id!==data?.id||uid!==player.uid){
-      consenting=null;gpsMessage='';text($('liveStatus'),'');
+      consenting=null;gpsMessage='';status('');
     }
     const wasVerified=verified();
     uid=player.uid;live=data;lastRound=rid;fresh=true;onlineError='';
@@ -323,11 +368,11 @@ async function transmit(item){
   if(item.round!==round())return sendPrior(item);
   if(item.uid!==uid||item.id!==live?.id||!verified()){
     discard(item);
-    status('Saved locally. The competition, player or GPS check changed. Review your card before uploading again.');
+    submissionError='Saved privately. The competition, player or GPS check changed. Review your card before uploading again.';status(submissionError);
     return;
   }
   if(item.scores.join()!==strokes().join()||item.name!==name()){
-    discard(item);status('Your card changed. Save and upload again to submit these scores.');return;
+    discard(item);status('Your card changed. Upload again to submit the new scores.');return;
   }
   try{
     const {data,error}=await db.rpc('golf_submit_card',{p_comp:item.id,p_round:item.round,
@@ -348,31 +393,32 @@ async function transmit(item){
     await refresh();
   }catch(e){
     const permanent=e.code?.startsWith('P0')||e.code==='42501'||e.code==='22023';
-    if(permanent)discard(item);
+    if(permanent){discard(item);submissionError='Saved privately. '+errorText(e)}
     status('Saved locally. '+(permanent?errorText(e):'Upload unconfirmed. The app will retry when connected.'));
     if(permanent)await refresh();
   }
 }
-async function upload(){
-  if(busy||read(QUEUE))return;
-  if(!verified()||!live||!cardReady(strokes())||name().length<2){
-    status('Round saved locally. Check your GPS status, name and all nine scores.');return;
+// Capture exactly the round and event shown in the confirmation, including the entry being replaced.
+function prepare(){
+  if(!canEnter(deliveryState()))return null;
+  const item={id:live.id,uid,round:round(),title:live.title,name:name(),scores:strokes(),token:crypto.randomUUID(),
+    previous:live.entry&&live.entry!=='current'?live.entry:null};
+  const question=(Golf18.finished()?'Upload':'Finish and upload')+' '+total(item.scores)+' strokes as '+item.name+' to '+item.title+'?';
+  const detail=live.entry?'This replaces your existing entry.':'Your name and total will appear on the club leaderboard.';
+  return confirm(question+'\n\n'+detail+(navigator.onLine?'':' Reopen the app online to send it.'))?item:null;
+}
+async function upload(item){
+  if(!Golf18.finished()||!current(item)||busy||read(QUEUE))return;
+  submissionError='';
+  if(!store(QUEUE,item)){
+    submissionError='Saved privately. Free space on this phone and try uploading again.';
+    status(submissionError);render();return;
   }
-  const item={id:live.id,uid,round:round(),title:live.title,name:name(),scores:strokes(),token:crypto.randomUUID(),previous:null};
+  // Persist the confirmed card before the first network request. A reload can safely retry.
   busy=true;render();
   try{
     if(navigator.onLine)await refresh();
-    if(item.id!==live?.id||uid!==item.uid||item.round!==round()||!verified()){
-      status('Saved locally. The competition or GPS check changed. Review before uploading.');return;
-    }
-    if(live.entry&&live.entry!=='current'){
-      if(!confirm('Replace your existing score in '+item.title+' with this round of '+total(item.scores)+' strokes?')){
-        status('Saved on this device. The original competition score is unchanged.');return;
-      }
-      item.previous=live.entry;
-    }
-    if(!store(QUEUE,item)){status('Round saved locally. Free space on this phone and try uploading again.');return;}
-    await transmit(item);
+    if(read(QUEUE)?.token===item.token)await transmit(item);
   }finally{busy=false;render();}
 }
 async function sync(){
@@ -383,6 +429,7 @@ async function sync(){
   try{await transmit(pending);}finally{busy=false;render();}
 }
 function onEdit(){
+  submissionError='';
   const pending=read(QUEUE);
   if(!pending && $('ui163SaveStatus')?.textContent.includes('uploaded to'))text($('ui163SaveStatus'),'Changes are local until you upload again.');
   if(pending&&pending.round===round()&&(pending.name!==name()||strokes().join()!==pending.scores.join())){
@@ -391,8 +438,8 @@ function onEdit(){
   render();
 }
 function init(){
-  $('liveStatus').insertAdjacentHTML('afterend','<p id="delivery184" role="status"></p><strong id="place184"></strong>');
-  $('delivery184').insertAdjacentHTML('beforebegin','<section id="prior20" class="g18-card" hidden><strong>Previous round</strong><p id="priorStatus20" role="status"></p><button id="cancelPrior20" type="button">Cancel queued upload</button></section>');
+  $('liveStatus').insertAdjacentHTML('afterend','<strong id="place184"></strong>');
+  $('place184').insertAdjacentHTML('beforebegin','<section id="prior20" class="g18-card" hidden><strong>Previous round</strong><p id="priorStatus20" role="status"></p><button id="cancelPrior20" type="button">Cancel queued upload</button></section>');
   $('cancelPrior20').onclick=()=>{
     const q=read(QUEUE);
     if(busy||!earlier(q)||!confirm('Cancel the queued upload? The saved scorecard stays in Past Rounds.'))return;
@@ -411,10 +458,10 @@ function init(){
   document.addEventListener('cgm:round-reset',()=>{
     ++request;
     if(live)live={...live,entry:null,stage:null,expires:null,hole:null,confirmed:[]};
-    until=0;lastRound=round();gpsMessage='';
+    until=0;lastRound=round();gpsMessage='';submissionError='';
     consenting=null;rememberChecks();
     if(read(QUEUE))status('New nine started. Previous card remains queued.');
-    else status('New nine started. Scores save on this device.');
+    else status('');
     render();sync();
   });
   document.addEventListener('cgm:gps-state',e=>{
@@ -432,6 +479,6 @@ function init(){
   }
   sync();
 }
-window.CGMV16Competition={delivery,count:()=>verified()?(live.confirmed?.length||1):0,upload,checkpoint,offer,session,render,hasPending:()=>!!read(QUEUE)};
+window.CGMV16Competition={prepare,delivery,count:()=>verified()?(live.confirmed?.length||1):0,upload,checkpoint,offer,session,render,hasPending:()=>!!read(QUEUE)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

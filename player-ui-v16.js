@@ -114,9 +114,9 @@ function createHomePanel(){
  <strong>Club competition</strong>
  <span data-check role="status">Checking availability…</span>
  <button type="button" data-enable hidden>Use competition GPS</button>
- <small data-gps-note hidden>One automatic hole unlocks entry. While enabled, the club checks tee and green locations online and records confirmed holes and times.</small>
+ <small data-gps-note hidden>The club checks tee and green locations online and saves confirmed holes and times.</small>
 </section>
- <p class="cgm-v163-home-hint">Starting a new round clears the current nine-hole scorecard and restarts Smart Hole Progression. Existing saved Past Rounds and uploaded competition scores are kept. Sharing creates a private, expiring progress link.</p>
+ <p class="cgm-v163-home-hint">A new nine saves any current scores in Past Rounds. Sharing creates a private, expiring link.</p>
  <p class="cgm-v163-home-status" id="ui163HomeStatus" role="status" aria-live="polite">Scores are saved on this phone as you play.</p>`;
  return section;
 }
@@ -163,7 +163,8 @@ function getTabDefs(){
  if(isHome)home=createHomePanel();
  else{
    home=document.createElement('section');home.className='cgm-v163-home';home.id='away184';
-   home.innerHTML='<span class="cgm-v163-home-kicker">SOCIAL ROUND</span><h2 id="awayTitle"></h2><p id="ui163HomeProgress"></p><button type="button" id="awayStart" class="primary"></button><p class="note">Your Condamine Smart Caddie learns here too. Scores stay on this device, separate from Condamine competitions.</p>';
+   home.innerHTML='<span class="cgm-v163-home-kicker">SOCIAL ROUND</span><h2 id="awayTitle"></h2><p id="ui163HomeProgress"></p><button type="button" id="awayStart" class="primary"></button><p class="note">Your Condamine Smart Caddie learns here too. Your private scorecard stays separate from Condamine competitions.</p>';
+   home.querySelector('#awayStart').after($('clearScores'));
    const notice=$('setupStatus');if($('awayNotice20'))home.querySelector('#awayStart').before($('awayNotice20'));
    if(notice)more.prepend(notice);
  }
@@ -356,7 +357,7 @@ function setupScorecard(){
  <div class="cgm-v16-score-nav"><button type="button" id="ui16ScorePrev" aria-label="Previous scorecard hole">‹</button><div><strong id="ui16ScoreHole">Hole 1 of 9</strong><span id="ui16ScorePar">Par 4</span></div><button type="button" id="ui16ScoreNext" aria-label="Next scorecard hole">›</button></div>
  <div id="ui16ScoreDots" class="cgm-v16-score-dots" aria-label="Jump to scorecard hole"></div>
  <div class="cgm-v16-score-quick"><button type="button" id="ui16ScoreMinus">− 1</button><button type="button" id="ui16ScoreSetPar">Set par</button><button type="button" id="ui16ScorePlus">+ 1</button></div>
- <p id="ui163AutoSaved" class="cgm-v16-score-tip" role="status">Scores save on this phone as you play.</p>
+ <p id="ui163AutoSaved" class="cgm-v16-score-tip" role="status">Autosave on</p>
  <button id="return184" type="button" hidden></button>`;
  parent.insertBefore(controls,grid);
  // Keep the real input next to the quick score controls. No second scorecard.
@@ -375,7 +376,7 @@ function setupScorecard(){
  grid.addEventListener('change',()=>{updateScoreView();document.dispatchEvent(new CustomEvent('cgm:scorecard-change'));});
  grid.addEventListener('input',e=>{if(!e.target.validity.valid)setText('ui163AutoSaved','Enter 1–30 whole strokes.');});
  document.addEventListener('cgm:storage-error',()=>setText('ui163AutoSaved','Not saved. Export your scores before closing.'));
- document.addEventListener('cgm:scorecard-saved',()=>{setText('ui163AutoSaved','✓ Saved on this phone.');updateScoreView();});
+ document.addEventListener('cgm:scorecard-saved',()=>{setText('ui163AutoSaved','✓ Saved on phone');updateScoreView();});
  document.addEventListener('cgm:round-reset',()=>{setFocusHole(1);updateScoreView();});
  new MutationObserver(()=>updateScoreView()).observe(grid,{childList:true});
  let initial=parseHole().num;setFocusHole(initial);
@@ -388,18 +389,23 @@ function setupScoreUpload(parent){
  if(!$('digitalScorecard')||$('ui163RoundActions'))return;
  const box=document.createElement('div');box.id='ui163RoundActions';box.className='cgm-v163-save-actions';
  let lastName='';try{lastName=localStorage.getItem('cgm-v163-last-name')||JSON.parse(localStorage.getItem('cggps_v9_comp')||'null')?.name||'';}catch(_){}
- box.innerHTML=` <div class="cgm-v163-save-buttons"><button type="button" id="ui163SaveRound" class="primary">Save round</button><button type="button" id="ui163SaveUpload" class="primary" disabled aria-describedby="ui17UploadHint">Save round &amp; upload to competition</button></div>
- <small id="ui17UploadHint">Upload needs nine scores and a GPS check.</small><p id="ui163SaveStatus" role="status">Save your round after all nine holes.</p>`;
+ box.innerHTML=`<div class="cgm-v163-save-buttons">
+ <button type="button" id="g18Finish">Finish round</button>
+ <button type="button" id="ui163SaveUpload" disabled hidden aria-describedby="ui17UploadHint">Finish &amp; upload</button>
+ <button type="button" id="viewBoard22" hidden>Leaderboard</button></div>
+ <small id="ui17UploadHint" role="status"></small><p id="ui163SaveStatus" role="status" hidden></p>`;
  const controls=$('ui16ScoreEditor');
  controls?.insertAdjacentHTML('beforebegin',`<section id="scoreCompetition" class="club-check" data-event-card aria-label="Current competition">
 
  <strong>Club competition</strong>
  <span data-check role="status">Checking availability…</span>
  <button type="button" data-enable hidden>Use competition GPS</button>
- <small data-gps-note hidden>One automatic hole unlocks entry. While enabled, the club checks tee and green locations online and records confirmed holes and times.</small>
+ <small data-gps-note hidden>The club checks tee and green locations online and saves confirmed holes and times.</small>
 </section>
 `);
  controls?.insertAdjacentHTML('beforeend','<details class="name184"><summary>Playing as <span id="who184"></span></summary><label class="cgm-v163-name">Player name <input type="text" id="ui163PlayerName" maxlength="50" placeholder="Your name" autocomplete="name"></label></details>');
+ const line=document.createElement('div');line.id='saveLine22';
+ controls.append(line);line.append($('ui163AutoSaved'),one('.name184',controls));
  const footer=one('.scorefooter',parent);
  if(footer)parent.insertBefore(box,footer);else parent.append(box);
  $('ui163PlayerName').value=lastName;
@@ -409,25 +415,8 @@ function setupScoreUpload(parent){
  showName();
  if($('newRound'))$('newRound').hidden=true;
 
- const save=async(upload)=>{
-  const btn=$('ui163SaveRound'),uploadBtn=$('ui163SaveUpload');
-  if(upload ? uploadBtn.disabled : btn.disabled)return;
-  btn.disabled=uploadBtn.disabled=true;
-  try{
-   const local=window.CGMCondamineRound;
-   if(!local?.saveLocal)throw new Error('Scorecard is still loading. Try again.');
-   const record=local.saveLocal($('ui163PlayerName').value);
-   setText('ui163SaveStatus', (record.updated?'Updated':'Saved')+' Past Rounds · '+record.strokes+' strokes.');
-   if(upload){
-    const api=window.CGMV16Competition;
-    if(!api){setText('ui163SaveStatus','Saved on your phone. Reconnect and reload to upload.');return;}
-    await api.upload();
-   }
-  }catch(error){setText('ui163SaveStatus',error?.message||String(error));}
-  finally{btn.disabled=Golf18.finished();window.CGMV16Competition?.render();updateHomeProgress();}
- };
- $('ui163SaveRound').addEventListener('click',()=>save(false));
- $('ui163SaveUpload').addEventListener('click',()=>save(true));
+ $('ui163SaveUpload').onclick=()=>Golf18.finish(true);
+ $('viewBoard22').onclick=()=>window.CGMV16OpenTab('competition');
  window.CGMV16Competition?.render();
 }
 function updateHomeProgress(){
@@ -443,8 +432,8 @@ function setupHomeActions(){
   if(busy)return;
   const {played}=countScores();
   const queued=window.CGMV16Competition?.hasPending();
-  if(queued&&!confirm('Start another nine? The queued card will still upload when you reconnect. Finish or save any other scores you want to keep first.'))return;
-  if(!queued && !Golf18.finished() && (played||Golf18.active()) && !confirm('Start a new nine? The current '+played+' hole scores will be cleared from the active card. Save this round first if you want it in Past Rounds.'))return;
+  if(queued&&!confirm('Start another nine? The queued card will still upload when you reconnect. Your current scores will also stay in Past Rounds.'))return;
+  if(!queued && !Golf18.finished() && (played||Golf18.active()) && !confirm('Start a new nine? Any current scores will be saved in Past Rounds.'))return;
   busy=true;start.disabled=startShare.disabled=true;
   try{
    const shareApi=window.CGMShareRound;
@@ -455,7 +444,7 @@ function setupHomeActions(){
    }
    const roundApi=window.CGMCondamineRound;
    if(!roundApi?.reset)throw new Error('Round controls are still loading. Refresh and try again.');
-   if(!Golf18.beforeNew())return;
+   if(!Golf18.beforeNew()){announce('Could not save the current nine. Your scores have been kept.');return;}
    roundApi.reset();setFocusHole(1);updateHomeProgress();
    if(!share){announce('✓ Fresh nine started. Scores and hole progression are reset.');selectTab('scorecard',{scroll:true,historyMode:'push'});return;}
    announce('Round started. Creating your private link…');
@@ -525,6 +514,7 @@ function setupHeader(){
      setText('awayStart',done?'View summary':live?'Resume round':label);
      setText('awayTitle',done?'Round finished':live?'Round in progress':'Ready to play?');
      $('awayStart').disabled=loading;
+     $('clearScores').hidden=loading||(!done&&!live);
      if(loading&&$('setupStatus'))$('awayTitle').textContent=$('setupStatus').textContent;
    }
    if(done||!live)clearPrompt();
