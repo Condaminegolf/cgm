@@ -16,14 +16,76 @@ if(target){
    marker.on('dragend',e=>{marker.moving=false;const p=e.target.getLatLng();target=[p.lat,p.lng];draw()});
  }else if(!marker.moving)marker.setLatLng(target);
  L.polyline([target,h.green],{color:'#ffa745',weight:2,interactive:false}).addTo(layer);if(position)L.polyline([position,target],{color:'#ffa745',dashArray:'6 6',interactive:false}).addTo(layer)}if(rings)[100,150,200].forEach(r=>L.circle(h.green,{radius:r,fillOpacity:0,color:'#ffde8b',weight:1}).addTo(layer));$('greenDistance').textContent=shown(hav(position,h.green));$('markerDistance').textContent=shown(hav(position,target));$('remainingDistance').textContent=shown(hav(target,h.green));advice()}
-function selected(){hole=Number($('hole').value);target=null;if(!locationWatch.on())position=course?.holes?.[hole]?.tee||null;draw();const h=course?.holes?.[hole];if(h)map.fitBounds(L.latLngBounds([h.green,h.tee,...(h.fairway||[])]),{paddingTopLeft:[24,110],paddingBottomRight:[24,100],maxZoom:18,animate:false});drawScore()}
+const tracker=CGMHoleProgression.create(read('progress',null),()=>course?.holes);
+hole=tracker.status().activeHole;
+const saveProgress=()=>{try{write('progress',tracker.status())}catch{msg('Unable to save the current hole.')}};
+function selected(automatic=false){
+  if(!course)return;
+  hole=Number($('hole').value);
+  if(automatic!==true)tracker.manualSelect(hole);
+  saveProgress();target=null;if(!locationWatch.on())position=course?.holes?.[hole]?.tee||null;draw();const h=course?.holes?.[hole];if(h)map.fitBounds(L.latLngBounds([h.green,h.tee,...(h.fairway||[])]),{paddingTopLeft:[24,110],paddingBottomRight:[24,100],maxZoom:18,animate:false});drawScore();
+document.dispatchEvent(new CustomEvent('cgm:holechange',{detail:{hole}}));
+}
 function drawScore(){let h=course?.holes||{};
 $('scoreGrid').replaceChildren();for(let i=1;i<=9;i++){let label=document.createElement('label');label.textContent='Hole '+i+' · Par '+(h[i]?.par??'—');let input=document.createElement('input');input.type='number';input.min='1';input.max='30';input.inputMode='numeric';input.value=scores[i-1]??'';input.readOnly=Golf18.finished();input.addEventListener('input',()=>{let v=input.value.trim(),n=Number(v);if(v&&(!Number.isInteger(n)||n<1||n>30)){input.value=scores[i-1]??'';return}scores[i-1]=v?n:null;try{write('scores',scores);document.dispatchEvent(new CustomEvent('cgm:scorecard-saved'))}catch{document.dispatchEvent(new CustomEvent('cgm:storage-error'));alert('Storage unavailable. Export the scorecard before closing.')}drawTotal()});label.append(input);$('scoreGrid').append(label)}drawTotal()}
-function drawTotal(){let total=scores.reduce((n,s)=>n+(s||0),0),played=scores.filter(x=>x!==null).length,par=scores.reduce((n,s,i)=>n+(s==null?0:(course?.holes?.[i+1]?.par||0)),0);$('total').textContent=played+' / 9 holes · '+total+' strokes'+(played?' · '+(total-par>=0?'+':'')+(total-par)+' vs par':'')}
+function drawTotal(){let total=scores.reduce((n,s)=>n+(s||0),0),played=scores.filter(x=>x!==null).length,par=scores.reduce((n,s,i)=>n+(s==null?0:(course?.holes?.[i+1]?.par||0)),0);$('total').textContent=played+' / 9 holes · '+total+' strokes'+(played&&course?' · '+(total-par>=0?'+':'')+(total-par)+' vs par':played?' · Par unavailable':'')}
 function renderRounds(){$('rounds').replaceChildren();if(!rounds.length){$('rounds').textContent='No '+title+' rounds saved';return}rounds.forEach(r=>{const p=document.createElement('p');p.textContent=r.date+' · '+r.total+' strokes · '+r.holes+'/9 holes';if(r.end){const view=document.createElement('button');view.type='button';view.textContent='Summary';view.onclick=()=>Golf18.summary(r);p.append(' ',view)}$('rounds').append(p)})}
 function csv(){let s='Hole,Par,Strokes\n'+Array.from({length:9},(_,i)=>[i+1,course?.holes?.[i+1]?.par||'',scores[i]??''].join(',')).join('\n');download(slug+'-scorecard.csv',s,'text/csv')}
 function download(name,data,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-async function loadCourse(){try{let r=await fetch(API+'/rest/v1/golf_guest_courses?slug=eq.'+slug+'&select=layout,revision',{headers:{apikey:KEY},cache:'no-store'});if(!r.ok)throw Error('Course service '+r.status);let rows=await r.json();let d=rows[0]?.layout;if(!d?.holes||Object.keys(d.holes).length!==9)throw Error('Course layout not yet published');course=d;$('setupStatus').textContent=title+' course map loaded · revision '+rows[0].revision+' · Guest mode: no Condamine competition scores';$('setupStatus').style.borderColor='#639d71';$('hole').replaceChildren();for(let i=1;i<=9;i++)$('hole').add(new Option('Hole '+i+' · Par '+d.holes[i].par,i));$('pars').textContent='Nine-hole par: '+Object.values(d.holes).reduce((s,h)=>s+Number(h.par),0);selected();Golf18.draw();locationWatch.resume();}catch(e){$('setupStatus').textContent=title+' GPS setup pending: an administrator must map all nine holes and their official pars in the admin editor before GPS/score entry is enabled. '+e.message;$('gps').disabled=true;$('saveRound').disabled=true;msg('Live '+title+' course data not configured')} }
+function validLayout(d){
+  const pair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
+  return Array.from({length:9},(_,i)=>d?.holes?.[i+1]).every(h=>h&&pair(h.tee)&&pair(h.green)&&
+    Number.isInteger(+h.par)&&+h.par>=3&&+h.par<=6&&
+    [h.fairway||[],h.hazards||[]].every(a=>Array.isArray(a)&&a.every(pair)));
+}
+let loading=false,revision=null;
+function layoutNotice(state){
+  const offline=state==='offline';
+  const detail=!course?'No saved layout. Connect to load the holes and pars. Strokes still save here.':
+    offline?'Using the saved course layout. Aerial imagery needs reception.':
+    state==='storage'?'Course loaded. Free up space to keep the layout offline.':
+    'Course ready · revision '+revision+' · Social rounds only';
+  $('setupStatus').textContent=title+' · '+detail;
+  $('setupStatus').style.borderColor=course?'#639d71':'#c07444';
+  const notice=$('awayNotice20')||document.createElement('p');
+  notice.id='awayNotice20';notice.className='note';
+  if(!notice.isConnected)$('setupStatus').before(notice);
+  notice.textContent=detail;notice.hidden=state==='ready';
+  if($('awayStart'))$('awayStart').before(notice);
+  if(!course||offline)msg(detail);
+  if($('guestQuality')&&!locationWatch.on())$('guestQuality').textContent=course?(offline?'Saved layout':'Social round'):'Scores only';
+}
+function applyLayout(row,cached){
+  const first=!course;
+  if(!first&&row.revision===revision){layoutNotice(cached?'offline':'ready');return}
+  course=row.layout;revision=row.revision;
+  $('gps').disabled=false;
+  const options=[];
+  for(let i=1;i<=9;i++){
+    const h=course.holes[i];h.par=Number(h.par);
+    options.push(new Option('Hole '+i+' · Par '+h.par,i));
+  }
+  $('hole').replaceChildren(...options);$('hole').value=String(hole);
+  $('pars').textContent='Nine-hole par: '+options.reduce((n,_,i)=>n+course.holes[i+1].par,0);
+  selected(true);Golf18.draw();
+  if(!Golf18.finished())locationWatch.resume();
+  layoutNotice(cached?'offline':'ready');
+}
+async function loadCourse(){
+  if(loading)return;
+  loading=true;
+  const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),9000);
+  try{
+    const r=await fetch(API+'/rest/v1/golf_guest_courses?slug=eq.'+slug+'&select=layout,revision',
+      {headers:{apikey:KEY},cache:'no-store',signal:cancel.signal});
+    if(!r.ok)throw Error();
+    const row=(await r.json())[0];
+    if(!validLayout(row?.layout))throw Error();
+    applyLayout(row,false);
+    try{write('layout20',row)}catch{layoutNotice('storage')}
+  }catch{layoutNotice('offline')}
+  finally{clearTimeout(timer);loading=false}
+}
 function themeApply(){let t=read('theme','dark');document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'☀ Light':'🌙 Dark'}themeApply();$('theme').onclick=()=>{write('theme',read('theme','dark')==='dark'?'light':'dark');themeApply()};
 $('courseMenu').onclick=()=>{$('drawer').hidden=false;$('courseMenu').setAttribute('aria-expanded','true')};
 $('closeMenu').onclick=()=>{$('drawer').hidden=true;$('courseMenu').setAttribute('aria-expanded','false')};
@@ -32,7 +94,19 @@ $('targetChoice').onchange=advice;$('caddie').addEventListener('toggle',advice);
 $('clearMarker').onclick=()=>{target=null;draw()};
 $('ringToggle').onclick=()=>{rings=!rings;draw()};const locationWatch=window.GolfGPS=createGolfGPS({
     lost:()=>{position=null;draw()},
-    fix:(pt)=>{position=pt;draw()},
+    fix:(pt,accuracy,stamp)=>{
+      position=pt;
+      if(!course||Golf18.finished()||!$('autoAway20')?.checked){draw();return}
+      const event=tracker.observe(pt,accuracy,stamp);
+      if(event.changed){
+        Golf18.begin();saveProgress();
+        if(event.advanced){$('hole').value=String(event.to);selected(true)}
+        if(event.advanced||event.reason==='final_green'){
+          document.dispatchEvent(new CustomEvent('cgm:advanced',{detail:{from:event.from||9,to:event.to||9}}));
+        }
+      }
+      draw();return event.pending;
+    },
     change:on=>{$('gps').textContent=on?'Stop GPS':'◎ Live GPS';if(!on){position=course?.holes[hole]?.tee;draw()}},
     label:t=>{msg(t);if($('guestQuality'))$('guestQuality').textContent=t}
  });
@@ -46,6 +120,20 @@ $('ringToggle').onclick=()=>{rings=!rings;draw()};const locationWatch=window.Gol
     history:()=>rounds.map(x=>({...x,strokes:x.scores})),
     save:(id,name,meta)=>{const entry={id,name,date:new Date().toLocaleDateString('en-AU'),holes:scores.filter(x=>x!=null).length,total:scores.reduce((s,n)=>s+(n||0),0),scores:[...scores],...meta};const next=[entry,...rounds.filter(x=>x.id!==id)];write('rounds',next);rounds=next;renderRounds()}
  };
- map.on('click',e=>{if(!course)return;target=[e.latlng.lat,e.latlng.lng];draw()});$('saveRound').onclick=()=>{if(course&&scores.some(Boolean)){GolfGuest.save(Golf18.roundID(),Golf18.name(),{});$('saveRound').textContent='Saved on this device'}};
-$('clearScores').onclick=()=>{if(!confirm('Start a new '+title+' scorecard?'))return;try{write('scores',Array(9).fill(null))}catch{alert('Storage unavailable. Your current scores are unchanged.');return}scores=Array(9).fill(null);$('saveRound').textContent='Save round';drawScore();$('hole').value='1';selected();document.dispatchEvent(new CustomEvent('cgm:round-reset'))};
-$('exportScores').onclick=csv;$('exportRounds').onclick=()=>download(slug+'-past-rounds.json',JSON.stringify(rounds,null,2),'application/json');drawScore();renderRounds();advice();loadCourse();})();
+ map.on('click',e=>{if(!course)return;target=[e.latlng.lat,e.latlng.lng];draw()});$('saveRound').onclick=()=>{if(scores.some(Boolean)){
+  try{GolfGuest.save(Golf18.roundID(),Golf18.name(),{pars:GolfGuest.pars()});$('saveRound').textContent='Saved on this device'}
+  catch{Golf18.toast('Storage full. Export the scorecard to keep it.')}
+}else Golf18.toast('Enter at least one score first.')};
+$('clearScores').onclick=()=>{if(!confirm('Start a new '+title+' scorecard?'))return;try{write('scores',Array(9).fill(null))}catch{alert('Storage unavailable. Your current scores are unchanged.');return}scores=Array(9).fill(null);tracker.startNew(1);saveProgress();$('saveRound').textContent='Save round';drawScore();$('hole').value='1';selected();document.dispatchEvent(new CustomEvent('cgm:round-reset'))};
+$('exportScores').onclick=csv;$('exportRounds').onclick=()=>download(slug+'-past-rounds.json',JSON.stringify(rounds,null,2),'application/json');drawScore();renderRounds();advice();
+const opt=document.createElement('label');
+opt.className='autoAway20';opt.innerHTML='<input type="checkbox" id="autoAway20"> Advance at the next tee with GPS';
+$('ringToggle').parentElement.after(opt);
+$('autoAway20').checked=read('autoHole',true);
+$('autoAway20').onchange=()=>{try{write('autoHole',$('autoAway20').checked)}catch{}};
+const local=read('layout20');
+if(validLayout(local?.layout))applyLayout(local,true);
+else $('gps').disabled=true;
+loadCourse();
+window.addEventListener('online',loadCourse);
+window.addEventListener('offline',()=>layoutNotice('offline'));})();

@@ -70,3 +70,45 @@ html[data-theme=light] #c19{--leaf:#245d3b;--warn:#903924;--wash:#edf3e9}
 
 #c19 .s19-editor label small{display:block;font-size:12px;font-weight:400;color:var(--nav-muted)}
 #c19 #shotPlanner input[type=checkbox]{width:20px;height:20px;min-height:20px;vertical-align:middle}
+
+/* Keep the club and existing target switch inside the original pill. */
+.cgm-v16-map .cgm-v16-map-caddie{padding-left:5px;gap:4px;width:max-content}
+.cgm-v16-map #ui16Club{
+  display:block;min-height:44px;max-width:calc(100vw - 158px);flex:1 1 auto;
+  padding:6px 10px;margin:0;line-height:1.1;color:inherit!important;
+  text-align:center;background:transparent!important;border:0!important;border-radius:22px!important;
+  box-shadow:none!important;touch-action:manipulation;cursor:pointer
+}
+#ui16Club:focus-visible{outline:2px solid #e99264}
+#ui16Club:not(:disabled):active{background:#7ea77738!important}
+#ui16Club[data-plan=layup]:not([data-tracking])::after{content:"Lay-up";display:block;text-transform:uppercase;letter-spacing:.11em;font-size:9px;margin-top:3px;opacity:.86}
+#ui16Club[data-tracking]{color:white!important;background:#ad422c!important;font-size:15px}
+#ui16Club[data-weak=yes]:not([data-tracking]){font-size:15px}
+#c19 .style20{margin:16px 0 14px}
+#c19 .modes20{display:grid;grid-template-columns:1.22fr 1fr 1fr;background:var(--nav-bg);padding:4px;border-radius:15px;gap:2px;margin:7px auto}
+#c19 .modes20 button{min-width:0;padding:4px 2px;font-size:clamp(12px,3.32vw,15px);border:none!important;letter-spacing:-.025em}
+#c19 .modes20 button[aria-pressed=true]{color:#fff!important;background:#b84029!important;box-shadow:0 2px 5px #0002}
+#c19 #modeCopy20,#c19 #wakeNote20,#c19 #windNote20{color:var(--nav-muted);font-size:13px;line-height:1.4}
+#c19 #evidence20{font-size:13px;color:var(--leaf);white-space:pre-line;line-height:1.5}
+#c19 .wind20{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#c19 .wind20 label>*{display:block;width:100%;margin-top:6px}
+#weather20 a{color:var(--leaf);text-decoration:underline}
+#c19 #display20 label,#c19 label.autoAway20{display:flex;gap:10px;align-items:center;min-height:46px;line-height:1.4;color:var(--nav-ink)}
+#c19 #display20 input,#c19 label.autoAway20 input{width:22px;height:22px;min-height:22px;accent-color:#b64028;flex:0 0 22px}
+#c19 .s19-samples small{align-self:center}
+#prior20[hidden],#cancelPrior20[hidden],#quickPar20[hidden],#awayNotice20[hidden]{display:none!important}
+#scorePrompt184 #quickPar20{background:#d6ee8d!important;color:#173822!important}
+#scorePrompt184 #enter184{background:transparent!important;color:var(--nav-ink)!important;border-color:var(--nav-border)!important}
+#scorePrompt184 button{padding:5px 9px!important}
+#c19 #s19Warning:empty{display:none}
+#c19 #s19Origin{line-height:1.25}
+#c19 #g18Clubs strong{font-size:15px}
+html.large20 .cgm-v16-map .cgm-v16-map-hud.single184 #ui16Green{font-size:clamp(36px,11vw,56px)!important}
+html.large20 .cgm-v16-map .cgm-v16-map-hud:not(.single184) .cgm-v16-map-stats strong{font-size:clamp(20px,6.7vw,34px)!important;letter-spacing:-.05em}
+@media(max-width:366px){
+ #c19 .modes20{grid-template-columns:1fr;gap:3px}
+ #c19 .modes20 button{font-size:14px}
+ #scorePrompt184 button{font-size:13px;padding:5px 7px!important}
+ #promptText184{font-size:13px}
+ #c19 .s19-head{flex-wrap:wrap}
+}

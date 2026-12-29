@@ -35,7 +35,10 @@ function updateHud(){
  let club=isHome?advice.replace(/^Lay up · /,''):advice.split(' · ')[0];
  if(marker&&target==='—')club='Tap map';
  else if((marker?target:green)==='—')club='—';
- setText('ui16Club',club||'—');
+ const shot=window.Golf18?.shotLabel?.();
+ setText('ui16Club',shot||club||'—');
+ $('ui16Club').toggleAttribute('data-tracking',!!shot);
+ $('ui16Club').setAttribute('aria-label',shot?shot+' · Review shot':'Track a shot · '+(club||'Choose club'));
  toggle.setAttribute('aria-label',current+' · '+club+'. Switch to '+next.toLowerCase());
  toggle.title='Switch to '+next.toLowerCase();
 }
@@ -53,7 +56,7 @@ function setupHud(){
     <div><small>THEN TO FLAG</small><strong id="ui16Remain">—</strong></div>
    </div>`;
  const caddie=document.createElement('div');caddie.className='cgm-v16-map-caddie';
- caddie.innerHTML=`<strong id="ui16Club" aria-live="polite"></strong>
+ caddie.innerHTML=`<button type="button" id="ui16Club" aria-label="Track or review a shot" title="Track a shot"></button>
   <button type="button" id="ui181Target" data-aim="green">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path class="aim-flag" d="M5 21V3l14 4.5L5 12M2 21h7"/>
@@ -71,6 +74,8 @@ function setupHud(){
    map.setView(fix.point,Math.max(map.getZoom(),18),{animate:false});
  };
  stage.append(hud,caddie,centre);
+ $('ui16Club').onclick=()=>Golf18.track();
+ document.addEventListener('cgm:shot',updateHud);
  document.addEventListener('cgm:gps-state',updateHud);
  if(!isHome)new MutationObserver(updateHud).observe($('gps'),{childList:true,characterData:true,subtree:true});
  const choice=$('targetChoice');
@@ -159,7 +164,7 @@ function getTabDefs(){
  else{
    home=document.createElement('section');home.className='cgm-v163-home';home.id='away184';
    home.innerHTML='<span class="cgm-v163-home-kicker">SOCIAL ROUND</span><h2 id="awayTitle"></h2><p id="ui163HomeProgress"></p><button type="button" id="awayStart" class="primary"></button><p class="note">Your Condamine Smart Caddie learns here too. Scores stay on this device, separate from Condamine competitions.</p>';
-   const notice=$('setupStatus');
+   const notice=$('setupStatus');if($('awayNotice20'))home.querySelector('#awayStart').before($('awayNotice20'));
    if(notice)more.prepend(notice);
  }
  return [
@@ -368,7 +373,7 @@ function setupScorecard(){
  $('ui16ScorePlus').addEventListener('click',()=>changeScore(1));
  grid.addEventListener('input',()=>{Golf18.begin();updateScoreView();document.dispatchEvent(new CustomEvent('cgm:scorecard-change'));});
  grid.addEventListener('change',()=>{updateScoreView();document.dispatchEvent(new CustomEvent('cgm:scorecard-change'));});
- grid.addEventListener('input',e=>{if(!e.target.validity.valid)setText('ui163AutoSaved','Enter 1–30 whole strokes. Competition scores are limited to 25.');});
+ grid.addEventListener('input',e=>{if(!e.target.validity.valid)setText('ui163AutoSaved','Enter 1–30 whole strokes.');});
  document.addEventListener('cgm:storage-error',()=>setText('ui163AutoSaved','Not saved. Export your scores before closing.'));
  document.addEventListener('cgm:scorecard-saved',()=>{setText('ui163AutoSaved','✓ Saved on this phone.');updateScoreView();});
  document.addEventListener('cgm:round-reset',()=>{setFocusHole(1);updateScoreView();});
@@ -438,7 +443,7 @@ function setupHomeActions(){
   if(busy)return;
   const {played}=countScores();
   const queued=window.CGMV16Competition?.hasPending();
-  if(queued&&!confirm('Starting another nine will cancel the pending competition upload. Your saved round will stay in Past Rounds. Continue?'))return;
+  if(queued&&!confirm('Start another nine? The queued card will still upload when you reconnect. Finish or save any other scores you want to keep first.'))return;
   if(!queued && !Golf18.finished() && (played||Golf18.active()) && !confirm('Start a new nine? The current '+played+' hole scores will be cleared from the active card. Save this round first if you want it in Past Rounds.'))return;
   busy=true;start.disabled=startShare.disabled=true;
   try{
@@ -540,12 +545,20 @@ function clearPrompt(){
  if($('scorePrompt184'))$('scorePrompt184').hidden=true;
 }
 function setupPrompt(){
- if(!isHome)return;
  const prompt=document.createElement('div');
  prompt.id='scorePrompt184';prompt.hidden=true;
- prompt.innerHTML='<span id="promptText184" role="status"></span><button id="enter184" type="button">Score</button><button id="later184" type="button">Later</button>';
+ prompt.innerHTML='<span id="promptText184" role="status"></span><button id="quickPar20" type="button">Par</button><button id="enter184" type="button">Score</button><button id="later184" type="button">Later</button>';
  one('header.cgm-mobile-header').append(prompt);
  $('later184').onclick=clearPrompt;
+ $('quickPar20').onclick=()=>{
+   if(!pendingScore||Golf18.finished())return;
+   const n=pendingScore,field=inputForHole(n),par=scoreInfoFromInput(field,n-1);
+   if(!par||!field||field.readOnly||field.value)return;
+   field.value=String(par);field.dispatchEvent(new Event('input',{bubbles:true}));
+   field.dispatchEvent(new Event('change',{bubbles:true}));
+   Golf18.toast('Hole '+n+' · Par '+par+'. Edit in Scores.');
+ };
+ document.addEventListener('cgm:round-state',()=>{if(Golf18.finished())clearPrompt()});
  $('enter184').onclick=()=>{
    const n=pendingScore;clearPrompt();
    if(!n||Golf18.finished())return;
@@ -554,7 +567,9 @@ function setupPrompt(){
  document.addEventListener('cgm:advanced',({detail:{from,to}})=>{
    if(Golf18.finished()||inputForHole(from)?.value)return;
    pendingScore=from;
-   setText('promptText184','What did you score on Hole '+from+'?');
+   const par=scoreInfoFromInput(inputForHole(from),from-1);
+   $('quickPar20').hidden=!par;setText('quickPar20','Par '+par);
+   setText('promptText184','Hole '+from+' score?');
    $('enter184').setAttribute('aria-label','Enter score for Hole '+from);
    prompt.hidden=false;
  });

@@ -11,7 +11,7 @@
   const GPS_MAX_ACCURACY=30;
   const TEE_RADIUS=30, GREEN_RADIUS=32, NEXT_TEE_RADIUS=27;
   const MIN_SPACED_READINGS_MS=2500;
-  const SESSION_MAX_MS=8*60*60*1000;
+  
   function metres(a,b){
     if(!a||!b)return Infinity;
     const k=Math.PI/180, x=(b[0]-a[0])*k,y=(b[1]-a[1])*k;
@@ -25,11 +25,12 @@
   function restore(value,now=Date.now()){
     try{
       const v=typeof value==='string'?JSON.parse(value):value;
+      if(v?.phase==='round_done')v.phase='last_green';
       if(!v||v.version!==VERSION||!Number.isInteger(v.startedAt)||
-        v.startedAt>now+60000||now-v.startedAt>SESSION_MAX_MS||
+        
         !Number.isInteger(v.activeHole)||v.activeHole<1||v.activeHole>9||
         !Array.isArray(v.completed)||!v.completed.every(n=>Number.isInteger(n)&&n>=1&&n<=9)||
-        !['await_tee','toward_green','await_next_tee','round_done'].includes(v.phase))return fresh(1,now);
+        !['await_tee','toward_green','await_next_tee','last_green'].includes(v.phase))return fresh(1,now);
       return {...fresh(v.activeHole,v.startedAt),...v,completed:[...new Set(v.completed)],updatedAt:now};
     }catch(_){return fresh(1,now);}
   }
@@ -40,7 +41,7 @@
     function clearCounters(){nearTee=null;nearGreen=null;nearNext=null;progressedAway=false;}
     function markNear(which,now){
       let item=which==='tee'?nearTee:which==='green'?nearGreen:nearNext;
-      if(!item){item={count:1,first:now,last:now};}
+      if(!item||now-item.last>20000){item={count:1,first:now,last:now};}
       else if(now-item.last>=MIN_SPACED_READINGS_MS){item.count++;item.last=now;}
       if(which==='tee')nearTee=item;
       else if(which==='green')nearGreen=item;
@@ -50,7 +51,7 @@
     function resetNear(which){if(which==='tee')nearTee=null;else if(which==='green')nearGreen=null;else nearNext=null;}
     function observe(point,accuracy,now=Date.now()){
       if(!Array.isArray(point)||!point.every(Number.isFinite)||!Number.isFinite(accuracy)||accuracy>GPS_MAX_ACCURACY||accuracy<0){return {changed:false,reason:'low_accuracy',state:status()};}
-      if(state.phase==='round_done')return {changed:false,reason:'round_done',state:status()};
+      if(state.phase==='last_green')return {changed:false,reason:'last_green',state:status()};
       const h=holeData(state.activeHole);
       if(!h?.tee||!h?.green)return {changed:false,reason:'missing_layout',state:status()};
       const teeDistance=metres(point,h.tee),greenDistance=metres(point,h.green);
@@ -62,20 +63,20 @@
             clearCounters();return {changed:true,reason:'tee_confirmed',state:status()};
           }
         }else resetNear('tee');
-        return {changed:false,reason:'await_tee',state:status()};
+        return {changed:false,reason:'await_tee',pending:!!nearTee,state:status()};
       }
       if(state.phase==='toward_green'){
         // It must have moved away from the starting tee and substantially toward the green.
         if(teeDistance>=Math.min(55,holeLength*.25) && greenDistance<holeLength-20)progressedAway=true;
         if(progressedAway && greenDistance<=GREEN_RADIUS){
           if(markNear('green',now)){
-            state.greenSeen=true;state.phase=state.activeHole===9?'round_done':'await_next_tee';
+            state.greenSeen=true;state.phase=state.activeHole===9?'last_green':'await_next_tee';
             if(state.activeHole===9&&!state.completed.includes(9))state.completed.push(9);
             state.updatedAt=now;clearCounters();
-            return {changed:true,reason:state.activeHole===9?'round_complete':'green_confirmed',state:status()};
+            return {changed:true,reason:state.activeHole===9?'final_green':'green_confirmed',state:status()};
           }
         }else resetNear('green');
-        return {changed:false,reason:'toward_green',state:status()};
+        return {changed:false,reason:'toward_green',pending:!!nearGreen,state:status()};
       }
       if(state.phase==='await_next_tee'){
         const next=state.activeHole+1,nh=holeData(next);
@@ -93,7 +94,7 @@
             return {changed:true,advanced:true,from:finished,to:next,reason:'next_tee_confirmed',state:status()};
           }
         }else resetNear('next');
-        return {changed:false,reason:'await_next_tee',state:status()};
+        return {changed:false,reason:'await_next_tee',pending:!!nearNext,state:status()};
       }
       return {changed:false,reason:'waiting',state:status()};
     }
@@ -111,7 +112,7 @@
     function nextManually(now=Date.now()){
       const previous=state.activeHole;
       if(!state.completed.includes(previous))state.completed.push(previous);
-      if(previous===9){state.phase='round_done';state.greenSeen=true;}
+      if(previous===9){state.phase='last_green';state.greenSeen=true;}
       else {state.activeHole=previous+1;state.phase='await_tee';state.teeSeen=false;state.greenSeen=false;}
       state.updatedAt=now;clearCounters();return status();
     }

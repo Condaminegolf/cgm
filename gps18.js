@@ -35,7 +35,9 @@ window.createGolfGPS=function({fix,change,label,lost}){
       clearTimeout(timer);
       timer=setTimeout(()=>{if(valid())retry()},Math.max(1000,stamp+16000-Date.now()));
       label('GPS ±'+Math.round(accuracy)+' m'+(accuracy>30?' · weak':''));
-      const needsSecond=fix(latest.point,accuracy,stamp);
+      const checkpoint=fix(latest.point,accuracy,stamp);
+      const measuring=window.Golf18?.onFix?.(latest);
+      const needsSecond=checkpoint||measuring;
       if(!needsSecond){clearTimeout(second);second=null}
       else if(!second&&navigator.geolocation.getCurrentPosition){
         // Some phones only issue watch callbacks while moving. Ask for a
