@@ -2,7 +2,7 @@
 const chinchilla=location.pathname.endsWith('chinchilla.html');
 const slug=chinchilla?'chinchilla':'miles',title=chinchilla?'Chinchilla':'Miles';
 const center=chinchilla?[-26.74274,150.632996]:[-26.66742,150.19078],prefix='cgm-'+slug+'-';
-let course=null,hole=1,position=null,target=null,watch=null,marker=null,rings=false;const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(prefix+k))??f}catch{return f}},write=(k,v)=>localStorage.setItem(prefix+k,JSON.stringify(v));let scores=read('scores',Array(9).fill(null)),rounds=read('rounds',[]);const map=window.CGMMapInstance=L.map('map',chinchilla?{maxZoom:22}:{}).setView(center,16);
+let course=null,hole=1,position=null,target=null,watch=null,marker=null,rings=false;const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(prefix+k))??f}catch{return f}},write=(k,v)=>{localStorage.setItem(prefix+k,JSON.stringify(v));window.GolfBackup?.changed(prefix+k)};let scores=read('scores',Array(9).fill(null)),rounds=read('rounds',[]);const map=window.CGMMapInstance=L.map('map',chinchilla?{maxZoom:22}:{}).setView(center,16);
 if(chinchilla)createChinchillaBasemap(map,$('chinchillaMapSource'));else L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'© Esri and contributors'}).addTo(map);let layer=L.layerGroup().addTo(map);function msg(s){$('status').textContent=s}
 function hav(a,b){if(!a||!b)return null;let r=Math.PI/180,dl=(b[1]-a[1])*r,d=(b[0]-a[0])*r,aa=Math.sin(d/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dl/2)**2;return 12742000*Math.asin(Math.min(1,Math.sqrt(aa)))}
 function shown(d){return Number.isFinite(d)?Math.round(d)+' m':'—'}

@@ -5,7 +5,7 @@ window.SmartCaddie=(()=>{
 const $=id=>document.getElementById(id);
 const txt=(id,t)=>{const e=$(id);if(e&&e.textContent!==String(t))e.textContent=t};
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-const save=(k,value)=>{try{localStorage.setItem(k,JSON.stringify(value));return true}catch{return false}};
+const save=(k,value)=>{try{localStorage.setItem(k,JSON.stringify(value));window.GolfBackup?.changed(k);return true}catch{return false}};
 const defaults=[['Driver',195],['3 Wood',180],['5 Wood',165],['Hybrid',155],['5 Iron',145],['6 Iron',135],['7 Iron',125],['8 Iron',115],['9 Iron',105],['Pitching Wedge',95],['Gap Wedge',80],['Sand Wedge',65],['Lob Wedge',50]];
 const book='cgm18-distances',approachKey='cgm19-approach';
 const home=!/\/(miles|chinchilla)\.html$/.test(location.pathname);
@@ -681,5 +681,5 @@ function refresh(){
 }
 function connect(adapter){source=adapter;refresh()}
 window.GolfBag={base:()=>base,refresh:()=>{learningView();refresh()}};
-return {strategy:()=>mode,atTee:()=>!!plan?.tee,mount,connect,refresh,adjusted,clubs,learningView,trackState,recommended:()=>plan?.club?.name,decide};
+return {syncBag,strategy:()=>mode,atTee:()=>!!plan?.tee,mount,connect,refresh,adjusted,clubs,learningView,trackState,recommended:()=>plan?.club?.name,decide};
 })();

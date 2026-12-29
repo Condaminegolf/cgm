@@ -1,4 +1,4 @@
-/* Condamine Golf 19. A round, a GPS watch, a share link and an event have
+/* Condamine Golf 21. A round, a GPS watch, a share link and an event have
    independent lifetimes. Only New round and Finish round close a card. */
 window.Golf18=(()=>{
 'use strict';
@@ -85,7 +85,7 @@ function fairwayGuide(h){
 }
 
 const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));return true}catch{return false}};
+const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));window.GolfBackup?.changed(key);return true}catch{return false}};
 const key='cgm18-round-'+course,profile='cgm18-local-name',install='cgm18-install',book='cgm18-distances';
 const name=()=>read(profile,'')||'Guest';
 const getName=()=>$('ui163PlayerName')?.value.trim()||name();
@@ -130,11 +130,12 @@ function askProfile(){
 }
 function editProfile(){
   modal('profile',read(profile)?'Edit your profile':'What’s your name?',
-    '<p>We’ll fill in your scorecard on this device. Your name appears on the club leaderboard only when you upload.</p>'+
+    '<p>Your name fills in your scorecard. Supabase privately backs up your bag, confirmed shots and rounds. Only a competition upload puts your name on the leaderboard.</p>'+
     '<form id="g18Profile"><label>Player name<input id="g18Name" required minlength="2" maxlength="50" autocomplete="name" placeholder="Your name"></label>'+
-    '<p id="g18ProfileError" role="status"></p><button class="hot">Save profile</button></form><button id="g18Later">Later</button>');
+    '<p id="g18ProfileError" role="status"></p><button class="hot">Save profile</button></form><button id="profileBackup21" type="button">'+(read(profile)?'Player backup &amp; recovery':'Restore with a code')+'</button><button id="g18Later">Later</button>');
   $('g18Name').value=read(profile,'')||$('ui163PlayerName')?.value||'';
   $('g18Later').onclick=()=>dlg.close();
+  $('profileBackup21').onclick=()=>GolfBackup.open(!read(profile));
   $('g18Profile').onsubmit=e=>{
     e.preventDefault();const n=$('g18Name').value.trim();
     if(n.length<2||/[\x00-\x1f]/.test(n))return text('g18ProfileError','Enter at least two characters.');
@@ -222,7 +223,7 @@ function summary(item){
     '<div class="g18-row g18-holes">'+Array.from({length:9},(_,i)=>'<div><small>'+(i+1)+'</small><b class="'+(scores[i]==null?'blank':scores[i]<=ps[i]?'good':'')+'">'+(Number(scores[i])||'–')+'</b></div>').join('')+'</div>'+
     (valid?'<div class="g18-facts"><div><strong>'+delta.filter(n=>n<0).length+'</strong>Birdie or better</div><div><strong>'+delta.filter(n=>!n).length+'</strong>Pars</div><div><strong>'+delta.filter(n=>n>0).length+'</strong>Over par</div></div>':'')+
     (home&&Number.isInteger(item.checked)?'<p>Competition GPS · '+item.checked+' of 9 holes confirmed</p>':'')+
-    '<p>Saved in Past Rounds on this device.'+(home&&window.CGMShareRound?.pending()?' The share link will update when connected.':'')+'</p>'+
+    '<p>Saved in Past Rounds.'+(home&&window.CGMShareRound?.pending()?' The share link will update when connected.':'')+'</p>'+
     (home&&item.id===record.id&&played.length===9?'<button class="hot" id="g18ReviewUpload">Review competition upload</button>':'')+
     '<button id="g18Done">Done</button>');
   text('g18SummaryName',(item.name||name())+' · '+course+(item.end?' · '+new Date(item.end).toLocaleDateString('en-AU'):''));
@@ -234,10 +235,16 @@ function summary(item){
   if(home&&item.id===record.id){
     const state=window.CGMV16Competition?.delivery?.();
     if(state){
-      const note=document.createElement('p');note.id='g184SummaryState';note.textContent=state;
+      const note=document.createElement('p');note.id='g184SummaryState';note.textContent=state==='Scorecard not uploaded.'?'Competition entry not submitted.':state;
       $('g18Done').before(note);
     }
   }
+  $('g18Done').before(Object.assign(document.createElement('small'),{id:'summarySync21'}));
+  $('summarySync21').textContent='Private backup · ';
+  const state21=document.createElement('span');
+  state21.setAttribute('data-cloud-state','');
+  $('summarySync21').append(state21);
+  window.GolfBackup?.render();
   text('g18Time',duration(item.start,item.end));$('g18Done').onclick=()=>dlg.close();
   if($('g18ReviewUpload'))$('g18ReviewUpload').onclick=()=>{dlg.close();window.CGMV16OpenTab('scorecard');setTimeout(()=>$('ui163RoundActions').scrollIntoView({block:'center'}),380)};
 }
@@ -273,7 +280,7 @@ function draw(){
 }
 function bag(base){return SmartCaddie.adjusted(base)}
 function resetLearning(ask=true){
-  if(ask&&!confirm('Forget tracked shots for all three courses on this device? This keeps your manual club settings.'))return;
+  if(ask&&!confirm('Forget tracked shots for all three courses here and in your backup? This keeps your manual club settings.'))return;
   if(!write(book,{}))return toast('Could not change saved distances.');
   clearShot();GolfBag.refresh();draw();
 }
@@ -525,9 +532,9 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v20');
-      const keys=installed?await (await caches.open('condamine-golf-v20')).keys():[];
-      const ok=['miles.html','chinchilla.html','guest-courses19.js','smart-hole.js','chinchilla-basemap.js','live-competition-v16.js','index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf19.js','gps18.js','mobile-shell.css','golf18.css','smart-caddie.js','smart-caddie.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
+      const installed=list.includes('condamine-golf-v21');
+      const keys=installed?await (await caches.open('condamine-golf-v21')).keys():[];
+      const ok=['backup21.css','backup21.js','miles.html','chinchilla.html','guest-courses19.js','smart-hole.js','chinchilla-basemap.js','live-competition-v16.js','index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf19.js','gps18.js','mobile-shell.css','golf18.css','smart-caddie.js','smart-caddie.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
     navigator.serviceWorker.addEventListener('controllerchange',check);
@@ -588,11 +595,11 @@ function init(){
     $('roundStart').addEventListener('click',begin);
     document.addEventListener('cgm:sharing-change',draw);
   }
-  draw();learningView();offline();
+  draw();learningView();offline();window.GolfBackup?.init(modal);
   if(!read(install)&&!standalone())installPrompt();else askProfile();
   dlg.addEventListener('cancel',e=>{
     if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
   });
 }
-return {version:20,onFix,track,shotLabel,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+return {version:21,onFix,track,shotLabel,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
 })();

@@ -1,0 +1,20 @@
+/* Home, round summary and profile share the same backup state. */
+#cloud21{display:flex!important;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;margin:2px 0 0!important;background:transparent!important;color:var(--nav-ink)!important;border:0!important;box-shadow:none!important;font:600 13px/1.35 system-ui;text-transform:none;letter-spacing:normal;padding:5px 6px!important}
+#cloud21 svg{width:20px;height:20px;flex-shrink:0}
+#cloud21.ok svg{color:#aada85}
+html[data-theme=light] #cloud21.ok svg{color:#296545}
+#cloud21 span:last-child{font-size:20px}
+#panel21 p,#g18Modal .privacy21{font-size:14px;line-height:1.45;margin:12px 0}
+#panel21 h3{font:700 20px/1.2 Georgia,serif;letter-spacing:-.02em;margin:22px 0 6px;text-transform:none}
+#panel21 [hidden],#g18Modal [hidden]{display:none!important}
+#panel21 .last21{display:grid;gap:4px;border-radius:16px;background:var(--nav-bg);border:1px solid var(--nav-border);padding:14px}
+#panel21 .last21 span{font-size:13px}
+#panel21 details{padding:0;border:0;background:none;box-shadow:none;margin:10px 0 0}
+#panel21 summary{padding:12px 0;cursor:pointer;font-size:15px;font-weight:700}
+#panel21 textarea{display:block;width:100%;box-sizing:border-box;border:1px solid var(--nav-border);border-radius:12px;background:var(--nav-bg);color:var(--nav-ink);padding:10px;font:600 16px/1.45 ui-monospace,monospace;resize:none;user-select:all;-webkit-user-select:all;margin-top:8px}
+#panel21 #cloudNote21{font-weight:700}
+#panel21 #cloudNote21:empty{display:none}
+#panel21 button:disabled{opacity:.6}
+#protect21[hidden]{display:none!important}
+#protect21{display:block;margin:-4px auto 6px!important;border:0!important;box-shadow:none!important;color:var(--nav-ink)!important;background:transparent!important;padding:3px 6px 9px;min-height:34px;text-decoration:underline;text-underline-offset:3px;font:500 13px/1.35 system-ui;letter-spacing:0;text-transform:none;white-space:normal}
+#summarySync21{display:block;background:var(--nav-bg);border-radius:12px;padding:12px;font-size:14px;font-weight:600}
