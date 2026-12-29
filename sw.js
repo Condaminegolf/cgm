@@ -1,6 +1,7 @@
-/* Condamine Golf GPS 22. Only static files on this site belong in the cache. */
-const CACHE='condamine-golf-v22';
+/* Condamine Golf GPS 22.1. Only static files on this site belong in the cache. */
+const CACHE='condamine-golf-v22-1';
 const core=[
+  'swing-check.js','swing-motion.js','swing-check.css',
   'index.html','backup21.js','backup21.css','leaflet.css','leaflet.js','supabase.js',
   'mobile-shell.css','mobile-shell.js','golf18.css','golf19.js','smart-caddie.css','smart-caddie.js','gps18.js',
   'player-ui-v16.js','live-competition-v16.js','club-v11.js',
@@ -14,7 +15,10 @@ const extra=[
   ...['layers-2x','layers','marker-icon','marker-icon-2x','marker-shadow'].map(x=>x+'.png')
 ];
 const url=path=>new URL(path,self.registration.scope).href;
-const allowed=new Set([...core,...extra].map(url));
+// Download the tracker only when a golfer asks for it. No frames or clips are cached.
+const practice=['swing-vision.js','swing-pose.task','vision_wasm_internal.js','vision_wasm_internal.wasm',
+  'vision_wasm_nosimd_internal.js','vision_wasm_nosimd_internal.wasm'];
+const allowed=new Set([...core,...extra,...practice].map(url));
 const request=x=>new Request(url(x),{cache:'reload'});
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);

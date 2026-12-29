@@ -475,7 +475,27 @@ function setupHeader(){
  appearance.className='appearance184';
  appearance.innerHTML='<h3>Appearance</h3>';appearance.append(theme);
  one('.cgm-course-links',drawer).after(appearance);
- $('courseMenu').setAttribute('aria-label','Courses and appearance');
+ $('courseMenu').setAttribute('aria-label','Courses, Swing Check and appearance');
+ const swing=document.createElement('button');
+ swing.id='swingOpen';swing.type='button';swing.setAttribute('aria-haspopup','dialog');
+ swing.innerHTML=`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+   <span><b>Swing Check</b><small>Record or review a video</small></span><span aria-hidden="true">›</span>`;
+ appearance.before(swing);
+ swing.onclick=async()=>{
+   swing.disabled=true;
+   const label=one('small',swing);
+   label.textContent='Opening…';
+   try {
+     const tool=await import('./swing-check.js');
+     if(drawer.hidden)return;
+     one('.cgm-drawer-close',drawer).click();
+     tool.openCheck();
+   }catch(e){
+     label.textContent='Reconnect and tap to retry';
+     return;
+   }finally{swing.disabled=false}
+   label.textContent='Record or review a video';
+ };
  const quick=document.createElement('button');
  quick.type='button';quick.id='quick184';
  $('courseMenu').before(quick);

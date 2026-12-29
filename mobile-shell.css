@@ -436,3 +436,15 @@ html[data-theme=light] .badge22[data-state=ok]{color:#1d6232;background:#e1f5dc;
 #summarySync21{margin-top:10px}
 #g18Modal #g184SummaryState:not(:empty){font-size:14px;margin:8px 0 10px;color:var(--nav-ink)}
 @media(max-width:355px){#scoreCompetition button[data-enable]{width:106px}#ui16ScoreEditor{padding:8px;gap:7px}#scoreCompetition{padding:9px}.club-check .badge22{font-size:11px}}
+
+/* Practice tool shared by all three courses */
+#swingOpen{display:flex!important;align-items:center;justify-content:space-between;width:100%;text-align:left;gap:13px;padding:14px 12px!important;min-height:66px;margin:18px 0 0!important;background:var(--nav-panel)!important;color:var(--nav-ink)!important;border:1px solid var(--nav-border)!important;border-radius:14px!important;line-height:1.25!important}
+#swingOpen svg{color:#ff8e65;flex-shrink:0}
+html[data-theme=light] #swingOpen svg{color:#ad3a20}
+#swingOpen span:first-of-type{flex:1}
+#swingOpen span:last-child{font:24px/1 Georgia,serif}
+#swingOpen b{font-size:16px}
+#swingOpen small{display:block;color:var(--nav-muted)!important;font-size:12px!important;margin-top:3px;font-weight:500}
+#swingShell{width:100%!important;max-width:100%!important;height:100%!important;height:100dvh!important;max-height:100%!important;position:fixed!important;inset:0!important;margin:auto!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:var(--nav-bg)!important;color:var(--nav-ink)!important}
+#swingShell:not([open]){display:none!important}
+html:has(#swingShell[open]){overflow:hidden;overscroll-behavior:none}

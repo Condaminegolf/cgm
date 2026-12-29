@@ -1,4 +1,4 @@
-/* Condamine Golf 22. A round, a GPS watch, a share link and an event have
+/* Condamine Golf 22.1. A round, a GPS watch, a share link and an event have
    independent lifetimes. Only New round and Finish round close a card. */
 window.Golf18=(()=>{
 'use strict';
@@ -544,8 +544,8 @@ async function offline(){
     const check=async()=>{
       if(!home)return;
       const list=await caches.keys();
-      const installed=list.includes('condamine-golf-v22');
-      const keys=installed?await (await caches.open('condamine-golf-v22')).keys():[];
+      const installed=list.includes('condamine-golf-v22-1');
+      const keys=installed?await (await caches.open('condamine-golf-v22-1')).keys():[];
       const ok=['backup21.css','backup21.js','miles.html','chinchilla.html','guest-courses19.js','smart-hole.js','chinchilla-basemap.js','live-competition-v16.js','index.html','leaflet.js','leaflet.css','supabase.js','offline-course.jpg','player-ui-v16.js','golf19.js','gps18.js','mobile-shell.css','golf18.css','smart-caddie.js','smart-caddie.css'].every(x=>keys.some(v=>new URL(v.url).pathname.endsWith('/'+x)));
       say(ok?(online()?'Condamine offline map ready':'Offline · Condamine map ready'):'Reconnect and refresh to finish offline setup.');
     };
@@ -610,5 +610,5 @@ function init(){
     if(dlg.dataset.page==='install'){e.preventDefault();write(install,true);askProfile()}
   });
 }
-return {version:22,onFix,track,shotLabel,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
+return {version:22.1,onFix,track,shotLabel,fairwayGuide,init,draw,toast,summaryCurrent:()=>summary(record),begin,finish,finished,active,beforeNew,name,roundID,summary,bag,resetLearning};
 })();
